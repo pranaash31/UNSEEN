@@ -249,3 +249,60 @@ class TestEvidenceIntakeWorker:
         fallback_worker.run()
         assert len(finished_results) == 1
         assert finished_results[0].is_verified is True
+
+
+# ---------------------------------------------------------------------------
+# Test Cases for 4-Tier Acquisition Hash Resolution Waterfall (Tier 3)
+# ---------------------------------------------------------------------------
+class TestAcquisitionHashWaterfall:
+    """Verifies Tier 3 sidecar hash discovery and 4-tier priority resolution."""
+
+    def test_tier3_sidecar_sha256_file_match(self, tmp_path):
+        img_path = create_synthetic_mbr_image(tmp_path, sector_size=512, total_sectors=60)
+        actual_sha256 = hashlib.sha256(img_path.read_bytes()).hexdigest()
+
+        # Create GNU coreutils-style .sha256 sidecar
+        sidecar = tmp_path / f"{img_path.name}.sha256"
+        sidecar.write_text(f"{actual_sha256}  {img_path.name}\n", encoding="utf-8")
+
+        result = EvidenceHasher().verify_image(img_path)
+        assert result.is_verified is True
+        assert result.hash_resolution_tier == "TIER_3_SIDECAR_LOG"
+        assert sidecar.name in result.sidecar_sources
+
+    def test_tier3_sidecar_ftk_txt_log_mismatch(self, tmp_path):
+        img_path = create_synthetic_mbr_image(tmp_path, sector_size=512, total_sectors=60)
+        # Create FTK Imager-style .txt log with tampered MD5
+        sidecar = tmp_path / f"{img_path.stem}.txt"
+        sidecar.write_text(
+            "FTK Imager Acquisition Log\n"
+            "MD5 checksum:    deadbeefdeadbeefdeadbeefdeadbeef\n",
+            encoding="utf-8",
+        )
+
+        result = EvidenceHasher().verify_image(img_path)
+        assert result.is_verified is False
+        assert result.hash_resolution_tier == "TIER_3_SIDECAR_LOG"
+        assert "MD5 mismatch" in result.mismatch_details[0]
+
+    def test_tier1_manual_overrides_tier3_sidecar(self, tmp_path):
+        img_path = create_synthetic_mbr_image(tmp_path, sector_size=512, total_sectors=60)
+        actual_sha256 = hashlib.sha256(img_path.read_bytes()).hexdigest()
+
+        # Corrupt sidecar (Tier 3)
+        sidecar = tmp_path / f"{img_path.name}.md5"
+        sidecar.write_text("00000000000000000000000000000000\n", encoding="utf-8")
+
+        # Valid manual memo hash (Tier 1) must take priority
+        result = EvidenceHasher().verify_image(
+            img_path, expected_hashes={"sha256": actual_sha256}
+        )
+        assert result.is_verified is True
+        assert result.hash_resolution_tier == "TIER_1_MANUAL_MEMO"
+
+    def test_tier4_genesis_baseline_when_no_hashes(self, tmp_path):
+        img_path = create_synthetic_mbr_image(tmp_path, sector_size=512, total_sectors=60)
+        result = EvidenceHasher().verify_image(img_path)
+        assert result.is_verified is True
+        assert result.hash_resolution_tier == "TIER_4_GENESIS_BASELINE"
+        assert result.sidecar_sources == []
