@@ -6,11 +6,12 @@ Department 1: Cyber Triage & Evidence Ingestion (SIH1744 / NIA Specification)
 from __future__ import annotations
 
 import hashlib
+import re
 import threading
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional, Union
+from typing import Any, Callable, Dict, List, Optional, Tuple, Union
 
 from .image_reader import ForensicImageReader, PartitionInfo
 
@@ -52,6 +53,96 @@ class IntakeVerificationResult:
     throughput_mb_s: float                       # Average hashing throughput across the stream
     cancelled: bool = False                      # True if worker was cancelled before completion
     error: Optional[str] = None                  # Error message if an unhandled failure occurred
+    hash_resolution_tier: str = "TIER_4_GENESIS_BASELINE"  # Active tier in 4-tier waterfall
+    sidecar_sources: List[str] = field(default_factory=list)  # Sidecar files parsed in Tier 3
+
+
+# ---------------------------------------------------------------------------
+# Tier 3: Companion Sidecar Hash Log Parser
+# ---------------------------------------------------------------------------
+_SIDECAR_EXTENSIONS = (".sha256", ".sha1", ".md5", ".txt", ".info")
+
+_HEX_PATTERNS = {
+    "sha256": re.compile(r"\b([a-fA-F0-9]{64})\b"),
+    "sha1": re.compile(r"\b([a-fA-F0-9]{40})\b"),
+    "md5": re.compile(r"\b([a-fA-F0-9]{32})\b"),
+}
+
+_LABELED_PATTERNS = {
+    "sha256": re.compile(r"(?:sha[-_]?256(?:\s+(?:checksum|hash|digest))?)\s*[:=]\s*([a-fA-F0-9]{64})\b", re.IGNORECASE),
+    "sha1": re.compile(r"(?:sha[-_]?1(?:\s+(?:checksum|hash|digest))?)\s*[:=]\s*([a-fA-F0-9]{40})\b", re.IGNORECASE),
+    "md5": re.compile(r"(?:md5(?:\s+(?:checksum|hash|digest))?)\s*[:=]\s*([a-fA-F0-9]{32})\b", re.IGNORECASE),
+}
+
+
+def discover_sidecar_hashes(image_path: Union[str, Path]) -> Tuple[Dict[str, str], List[str]]:
+    """
+    Scans for companion sidecar hash logs (.sha256, .sha1, .md5, .txt, .info)
+    adjacent to the forensic image and extracts valid cryptographic digests.
+    Supports GNU coreutils (sha256sum/md5sum), FTK Imager, EnCase, and ewfacquire logs.
+    """
+    img_path = Path(image_path).resolve()
+    parent = img_path.parent
+    if not parent.exists():
+        return {}, []
+
+    candidates: List[Path] = []
+    for ext in _SIDECAR_EXTENSIONS:
+        # e.g., evidence.E01.sha256, evidence.E01.txt
+        candidates.append(parent / f"{img_path.name}{ext}")
+        # e.g., evidence.sha256, evidence.txt
+        stem_candidate = parent / f"{img_path.stem}{ext}"
+        if stem_candidate not in candidates:
+            candidates.append(stem_candidate)
+
+    discovered: Dict[str, str] = {}
+    sources_used: List[str] = []
+
+    for sidecar in candidates:
+        if not sidecar.is_file():
+            continue
+        try:
+            content = sidecar.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+
+        file_matched = False
+        ext_lower = sidecar.suffix.lower()
+
+        # 1. Dedicated single-algorithm files (.sha256, .sha1, .md5)
+        if ext_lower in (".sha256", ".sha1", ".md5"):
+            algo = ext_lower.lstrip(".")
+            if algo not in discovered:
+                match = _HEX_PATTERNS[algo].search(content)
+                if match:
+                    discovered[algo] = match.group(1).lower()
+                    file_matched = True
+
+        # 2. Structured forensic logs (.txt, .info) — check labeled patterns first
+        for algo, pattern in _LABELED_PATTERNS.items():
+            if algo not in discovered:
+                match = pattern.search(content)
+                if match:
+                    discovered[algo] = match.group(1).lower()
+                    file_matched = True
+
+        # 3. Fallback for .txt/.info containing bare coreutils-style lines
+        if not file_matched and ext_lower in (".txt", ".info"):
+            for line in content.splitlines():
+                stripped = line.strip()
+                if not stripped:
+                    continue
+                for algo, pattern in _HEX_PATTERNS.items():
+                    if algo not in discovered:
+                        m = pattern.match(stripped)
+                        if m:
+                            discovered[algo] = m.group(1).lower()
+                            file_matched = True
+
+        if file_matched:
+            sources_used.append(sidecar.name)
+
+    return discovered, sources_used
 
 
 # ---------------------------------------------------------------------------
@@ -171,12 +262,33 @@ class EvidenceHasher:
             if metadata.stored_sha256:
                 embedded_hashes["sha256"] = metadata.stored_sha256.lower().strip()
 
-            # Target hashes combining embedded metadata and explicit investigator input
-            target_hashes = dict(embedded_hashes)
+            # ---------------------------------------------------------------
+            # 4-Tier Acquisition Hash Resolution Waterfall
+            # Tier 1: Manual hash from Investigating Officer (seizure memo)
+            # Tier 2: Embedded hash in .E01/.Ex01 container footer/header
+            # Tier 3: Companion sidecar hash logs (.sha256, .md5, .txt, .info)
+            # Tier 4: UNSEEN computed SHA-256 as Genesis Baseline Hash
+            # ---------------------------------------------------------------
+            manual_hashes: Dict[str, str] = {}
             if expected_hashes:
                 for k, v in expected_hashes.items():
                     if v:
-                        target_hashes[k.lower()] = v.lower().strip()
+                        manual_hashes[k.lower().strip()] = v.lower().strip()
+
+            sidecar_hashes, sidecar_sources = discover_sidecar_hashes(image_path)
+
+            if manual_hashes:
+                target_hashes = manual_hashes
+                resolution_tier = "TIER_1_MANUAL_MEMO"
+            elif embedded_hashes:
+                target_hashes = embedded_hashes
+                resolution_tier = "TIER_2_EMBEDDED_CONTAINER"
+            elif sidecar_hashes:
+                target_hashes = sidecar_hashes
+                resolution_tier = "TIER_3_SIDECAR_LOG"
+            else:
+                target_hashes = {}
+                resolution_tier = "TIER_4_GENESIS_BASELINE"
 
             # Compare computed digests against target records
             mismatch_details: List[str] = []
@@ -227,6 +339,8 @@ class EvidenceHasher:
                 throughput_mb_s=avg_throughput,
                 cancelled=False,
                 error=None,
+                hash_resolution_tier=resolution_tier,
+                sidecar_sources=sidecar_sources,
             )
 
 
