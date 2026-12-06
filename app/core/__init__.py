@@ -34,6 +34,7 @@ from .intake_worker import (
     HashProgress,
     IntakeVerificationResult,
     OperationCancelledError,
+    discover_sidecar_hashes,
 )
 from .tsa_client import (
     RFC3161Client,
@@ -54,6 +55,7 @@ __all__ = [
     "IntakeVerificationResult",
     "OperationCancelledError",
     "DEFAULT_CHUNK_SIZE",
+    "discover_sidecar_hashes",
     "BSACertificate",
     "BSACaseDetails",
     "BSACustodianDetails",
