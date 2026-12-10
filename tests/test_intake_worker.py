@@ -16,6 +16,7 @@ from app.core.intake_worker import (
     DEFAULT_CHUNK_SIZE,
     EvidenceHasher,
     EvidenceIntakeWorker,
+    EvidenceTamperedError,
     HashProgress,
     IntakeVerificationResult,
     OperationCancelledError,
@@ -306,3 +307,49 @@ class TestAcquisitionHashWaterfall:
         assert result.is_verified is True
         assert result.hash_resolution_tier == "TIER_4_GENESIS_BASELINE"
         assert result.sidecar_sources == []
+
+
+# ---------------------------------------------------------------------------
+# Test Cases for 2.3 Instant Bit-Flip & Tamper Alerting
+# ---------------------------------------------------------------------------
+class TestInstantTamperAlerting:
+    """Verifies that any single-bit discrepancy halts triage and flags the exhibit."""
+
+    def test_single_bit_flip_flags_compromised_and_halts_triage(self, tmp_path):
+        img_path = create_synthetic_mbr_image(tmp_path, sector_size=512, total_sectors=100)
+        original_sha256 = hashlib.sha256(img_path.read_bytes()).hexdigest()
+
+        # Flip a single bit in the image
+        corrupted = bytearray(img_path.read_bytes())
+        corrupted[1024] ^= 0x01
+        img_path.write_bytes(bytes(corrupted))
+
+        result = EvidenceHasher().verify_image(
+            img_path, expected_hashes={"sha256": original_sha256}
+        )
+        assert result.is_verified is False
+        assert result.exhibit_status == "COMPROMISED"
+        assert result.triage_halted is True
+        assert result.partitions == []  # Partition enumeration halted
+
+    def test_halt_on_tamper_raises_evidence_tampered_error(self, tmp_path):
+        img_path = create_synthetic_mbr_image(tmp_path, sector_size=512, total_sectors=60)
+        with pytest.raises(EvidenceTamperedError, match="COMPROMISED"):
+            EvidenceHasher().verify_image(
+                img_path,
+                expected_hashes={"sha256": "0" * 64},
+                halt_on_tamper=True,
+            )
+
+    def test_worker_emits_tamper_detected_signal(self, tmp_path):
+        img_path = create_synthetic_mbr_image(tmp_path, sector_size=512, total_sectors=60)
+        worker = EvidenceIntakeWorker(
+            img_path, expected_hashes={"sha256": "f" * 64}
+        )
+        tamper_events = []
+        worker.signals.tamper_detected.connect(lambda res: tamper_events.append(res))
+        worker.run()
+
+        assert len(tamper_events) == 1
+        assert tamper_events[0].exhibit_status == "COMPROMISED"
+        assert tamper_events[0].triage_halted is True
