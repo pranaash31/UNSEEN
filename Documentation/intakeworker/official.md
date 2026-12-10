@@ -11,6 +11,7 @@
       2. Embedded `.E01` Hash: Hash saved inside the `.E01` image file itself.
       3. Sidecar Log Files: Companion text/hash files sitting next to the image (`.sha256`, `.sha1`, `.md5`, `.txt`, `.info` from tools like FTK Imager or `sha256sum`).
       4. Genesis Baseline: If no old hash exists anywhere, UNSEEN's newly calculated SHA-256 becomes the official starting hash.
+    - Instant Bit-Flip & Tamper Alerting: As soon as hashing finishes, if even a single bit is different from the expected hash, UNSEEN immediately stops automated triage (skips partition scanning), marks the exhibit as `COMPROMISED`, and fires a tamper alert (`tamper_detected` / `EvidenceTamperedError`).
     - MB/s Monitoring: Tracks throughput and calculates remaining processing time.
     - Cancellation: Allows investigators to safely stop ongoing processing without data corruption.
     - BSA Section 63(4) Statutory Compliance: Automates the generation of the mandatory two-part certificate (Part A Custodian + Part B Forensic Expert) replacing Section 65B of the Indian Evidence Act.
@@ -33,6 +34,7 @@
     - Identifies disk partitions and filesystem types.
     - Automatically outputs court-ready certificates under BSA Section 63(4) to eliminate evidentiary challenges in judicial proceedings.
     - Automatically finds and reads companion sidecar hash files (`.sha256`, `.md5`, `.txt`, `.info`) or sets a clean Genesis Baseline Hash.
+    - Immediately halts triage and flags an exhibit as `COMPROMISED` if any bit-flip or hash mismatch is detected.
 
 5. Legal Admissibility in Indian Courts (BSA Section 63(4))
     - Under Section 63(4) of the Bharatiya Sakshya Adhiniyam, 2023 (which replaced Section 65B of the Indian Evidence Act, 1872), electronic evidence is inadmissible unless accompanied by a statutory two-part certificate:
