@@ -27,6 +27,17 @@ class OperationCancelledError(Exception):
     pass
 
 
+class EvidenceTamperedError(Exception):
+    """Raised when a bit-flip or hash mismatch is detected, halting automated triage."""
+    def __init__(self, result: IntakeVerificationResult):
+        self.result = result
+        self.mismatch_details = result.mismatch_details
+        super().__init__(
+            f"TAMPER ALERT: Exhibit '{result.image_path.name}' is COMPROMISED. "
+            + "; ".join(result.mismatch_details)
+        )
+
+
 @dataclass(frozen=True)
 class HashProgress:
     """Snapshot of active evidence streaming and hashing throughput."""
@@ -55,6 +66,8 @@ class IntakeVerificationResult:
     error: Optional[str] = None                  # Error message if an unhandled failure occurred
     hash_resolution_tier: str = "TIER_4_GENESIS_BASELINE"  # Active tier in 4-tier waterfall
     sidecar_sources: List[str] = field(default_factory=list)  # Sidecar files parsed in Tier 3
+    exhibit_status: str = "VERIFIED"             # "VERIFIED" | "COMPROMISED" | "CANCELLED"
+    triage_halted: bool = False                  # True if automated triage was halted due to tamper
 
 
 # ---------------------------------------------------------------------------
@@ -176,7 +189,8 @@ class EvidenceHasher:
                      image_path: Union[str, Path],
                      progress_callback: Optional[Callable[[HashProgress], None]] = None,
                      expected_hashes: Optional[Dict[str, str]] = None,
-                     enumerate_partitions: bool = True) -> IntakeVerificationResult:
+                     enumerate_partitions: bool = True,
+                     halt_on_tamper: bool = False) -> IntakeVerificationResult:
         """
         Streams through the evidence container, calculates MD5, SHA-1, and SHA-256 digests
         in a single pass, validates against embedded or expected hashes, and returns
@@ -304,9 +318,14 @@ class EvidenceHasher:
                                 f"{algo.upper()} mismatch: expected '{target_val}', computed '{actual_val}'"
                             )
 
-            # Enumerate partitions if requested
+            # Instant Bit-Flip & Tamper Alerting:
+            # If any single-bit discrepancy is detected, flag exhibit as COMPROMISED
+            # and halt downstream automated triage (skip partition enumeration).
+            exhibit_status = "VERIFIED" if is_verified else "COMPROMISED"
+            triage_halted = not is_verified
+
             partitions: List[PartitionInfo] = []
-            if enumerate_partitions:
+            if enumerate_partitions and not triage_halted:
                 try:
                     partitions = reader.enumerate_partitions()
                 except Exception as exc:
@@ -326,7 +345,7 @@ class EvidenceHasher:
                     estimated_remaining_sec=0.0,
                 ))
 
-            return IntakeVerificationResult(
+            result = IntakeVerificationResult(
                 image_path=image_path,
                 format_type=format_type,
                 total_bytes=total_bytes,
@@ -341,7 +360,14 @@ class EvidenceHasher:
                 error=None,
                 hash_resolution_tier=resolution_tier,
                 sidecar_sources=sidecar_sources,
+                exhibit_status=exhibit_status,
+                triage_halted=triage_halted,
             )
+
+            if triage_halted and halt_on_tamper:
+                raise EvidenceTamperedError(result)
+
+            return result
 
 
 # ---------------------------------------------------------------------------
@@ -355,6 +381,7 @@ class FallbackWorkerSignals:
             "finished": [],
             "error": [],
             "cancelled": [],
+            "tamper_detected": [],
         }
 
     class _SignalEmitter:
@@ -386,6 +413,10 @@ class FallbackWorkerSignals:
     @property
     def cancelled(self) -> FallbackWorkerSignals._SignalEmitter:
         return self._SignalEmitter(self._slots["cancelled"])
+
+    @property
+    def tamper_detected(self) -> FallbackWorkerSignals._SignalEmitter:
+        return self._SignalEmitter(self._slots["tamper_detected"])
 
 
 class FallbackIntakeWorker:
@@ -451,6 +482,7 @@ if HAS_PYSIDE6:
         finished = Signal(object)      # IntakeVerificationResult
         error = Signal(str)            # Error message
         cancelled = Signal()           # Cancellation acknowledgment
+        tamper_detected = Signal(object)  # Emitted immediately when exhibit is COMPROMISED
 
     class QtEvidenceIntakeWorker(QRunnable):
         """
@@ -495,6 +527,9 @@ if HAS_PYSIDE6:
 
                 if result.cancelled:
                     self.signals.cancelled.emit()
+                elif result.triage_halted:
+                    self.signals.tamper_detected.emit(result)
+                    self.signals.finished.emit(result)
                 else:
                     self.signals.finished.emit(result)
 
