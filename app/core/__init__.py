@@ -7,6 +7,11 @@ from .bsa_certificate import (
     BSAExpertDetails,
     generate_bsa_certificate,
 )
+from .case_vault import (
+    CaseVault,
+    VaultIntegrityReport,
+    sanitize_case_id,
+)
 from .custody_ledger import (
     CustodyAction,
     CustodyEntry,
@@ -63,6 +68,9 @@ __all__ = [
     "BSACustodianDetails",
     "BSAExpertDetails",
     "generate_bsa_certificate",
+    "CaseVault",
+    "VaultIntegrityReport",
+    "sanitize_case_id",
     "CustodyLedger",
     "CustodyAction",
     "CustodyEntry",
