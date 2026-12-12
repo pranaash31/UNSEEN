@@ -13,6 +13,7 @@ from .case_vault import (
     sanitize_case_id,
 )
 from .custody_ledger import (
+    ChainTamperedError,
     CustodyAction,
     CustodyEntry,
     CustodyLedger,
@@ -72,6 +73,7 @@ __all__ = [
     "VaultIntegrityReport",
     "sanitize_case_id",
     "CustodyLedger",
+    "ChainTamperedError",
     "CustodyAction",
     "CustodyEntry",
     "LedgerVerificationResult",
