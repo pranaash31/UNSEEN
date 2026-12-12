@@ -103,6 +103,12 @@ class RFC3161TimestampToken:
         out.write_bytes(base64.b64decode(self.token_der_b64))
         return out
 
+    @classmethod
+    def load_tsr(cls, tsr_path: Union[str, Path], tsa_url: str = "file://local.tsr") -> RFC3161TimestampToken:
+        """Loads and parses a raw DER-encoded .tsr receipt file from disk."""
+        der_bytes = Path(tsr_path).read_bytes()
+        return RFC3161Client().parse_response(der_bytes, tsa_url=tsa_url)
+
     def to_text(self) -> str:
         """Renders token into court-admissible certificate text."""
         lines = [
