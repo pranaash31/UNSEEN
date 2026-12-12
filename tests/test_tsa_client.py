@@ -41,6 +41,20 @@ class TestRFC3161Client:
         assert "NIA-CFL-Local-TSA" in cert_text
         assert "CRYPTOGRAPHICALLY CERTIFIED" in cert_text
 
+    def test_save_and_load_tsr_receipt(self, tmp_path):
+        client = RFC3161Client()
+        dummy_root = "abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789"
+        token = client.create_offline_token(dummy_root)
+
+        tsr_path = tmp_path / "merkle_root.tsr"
+        saved = token.save_tsr(tsr_path)
+        assert saved.is_file()
+
+        loaded = RFC3161TimestampToken.load_tsr(tsr_path)
+        assert loaded.stamped_hash == dummy_root
+        assert loaded.serial_number == token.serial_number
+        assert loaded.verify(dummy_root) is True
+
     def test_create_request_asn1_encoding(self):
         client = RFC3161Client()
         sample_hash = "abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789"
