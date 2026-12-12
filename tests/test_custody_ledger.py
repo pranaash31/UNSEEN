@@ -297,3 +297,26 @@ class TestMerkleInclusionProofs:
             ledger.generate_merkle_proof(block_index=99)
         with pytest.raises(IndexError):
             ledger.generate_merkle_proof(block_index=-1)
+
+    def test_operational_milestones_with_exhibit_id(self, tmp_path):
+        """Verifies all 5 operational milestones and exhibit_id chaining."""
+        ledger_file = tmp_path / "custody_chain.json"
+        officer = OfficerIdentity.generate("NIA-OPS-01", "Inspector Nair")
+        ledger = CustodyLedger(ledger_file, default_officer=officer)
+
+        b1 = ledger.record_action(CustodyAction.CASE_CREATED, {"case": "NIA-RC-10"}, exhibit_id="EXH-001")
+        b2 = ledger.record_action(CustodyAction.IMAGE_VERIFIED, {"sha256": "abc"}, exhibit_id="EXH-001")
+        b3 = ledger.record_action(CustodyAction.PARSER_EXECUTED, {"parser": "MFT"}, exhibit_id="EXH-001")
+        b4 = ledger.record_action(CustodyAction.ARTIFACT_PINNED, {"ioc": "evil.exe"}, exhibit_id="EXH-001")
+        b5 = ledger.record_action(CustodyAction.DOSSIER_EXPORTED, {"format": "PDF"}, exhibit_id="EXH-001")
+
+        assert b1.exhibit_id == "EXH-001"
+        assert b5.index == 5
+        ver = ledger.verify_chain()
+        assert ver.is_valid is True
+        assert ver.total_blocks == 6
+
+        # Reload from disk and re-verify exhibit_id preservation
+        reloaded = CustodyLedger(ledger_file)
+        assert reloaded.entries[2].exhibit_id == "EXH-001"
+        assert reloaded.verify_chain().is_valid is True
