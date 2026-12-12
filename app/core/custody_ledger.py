@@ -283,6 +283,16 @@ class LedgerVerificationResult:
     )
 
 
+class ChainTamperedError(Exception):
+    """Raised when Live Chain Integrity Auditor detects tampering in custody_chain.json."""
+    def __init__(self, verification_result: LedgerVerificationResult):
+        self.verification_result = verification_result
+        super().__init__(
+            f"CHAIN TAMPER DETECTED at Block #{verification_result.broken_block_index}: "
+            f"{verification_result.tamper_reason}"
+        )
+
+
 @dataclass
 class MerkleInclusionProof:
     """
