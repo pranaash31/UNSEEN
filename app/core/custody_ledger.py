@@ -221,10 +221,13 @@ class OfficerIdentity:
 # ---------------------------------------------------------------------------
 class CustodyAction(str, Enum):
     GENESIS = "GENESIS"
+    CASE_CREATED = "CASE_CREATED"
     CASE_INITIALIZED = "CASE_INITIALIZED"
     EVIDENCE_INTAKE = "EVIDENCE_INTAKE"
+    IMAGE_VERIFIED = "IMAGE_VERIFIED"
     HASH_VERIFIED = "HASH_VERIFIED"
     PARTITION_DISCOVERED = "PARTITION_DISCOVERED"
+    PARSER_EXECUTED = "PARSER_EXECUTED"
     SCAN_STARTED = "SCAN_STARTED"
     SCAN_COMPLETED = "SCAN_COMPLETED"
     ARTIFACT_PINNED = "ARTIFACT_PINNED"
@@ -234,6 +237,7 @@ class CustodyAction(str, Enum):
     TSA_ANCHORED = "TSA_ANCHORED"
     EVIDENCE_EXPORTED = "EVIDENCE_EXPORTED"
     REPORT_EXPORTED = "REPORT_EXPORTED"
+    DOSSIER_EXPORTED = "DOSSIER_EXPORTED"
     CUSTOM = "CUSTOM"
 
 
@@ -255,6 +259,7 @@ class CustodyEntry:
     previous_hash: str
     block_hash: str
     merkle_root: str
+    exhibit_id: Optional[str] = None
     details: Dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> Dict[str, Any]:
@@ -491,7 +496,8 @@ class CustodyLedger:
                       details: Dict[str, Any],
                       officer: Optional[OfficerIdentity] = None,
                       officer_badge_id: Optional[str] = None,
-                      officer_name: Optional[str] = None) -> CustodyEntry:
+                      officer_name: Optional[str] = None,
+                      exhibit_id: Optional[str] = None) -> CustodyEntry:
         """
         Cryptographically signs and appends a new forensic action to the ledger.
         Signs the block header hash using the operating officer's Ed25519 private key.
@@ -514,7 +520,7 @@ class CustodyLedger:
             ts_utc, ts_ist = self._get_dual_timestamps()
             p_hash = compute_sha256(canonical_json(details))
 
-            header_raw = canonical_json({
+            header_dict: Dict[str, Any] = {
                 "index": new_index,
                 "timestamp_utc": ts_utc,
                 "timestamp_ist": ts_ist,
@@ -524,7 +530,10 @@ class CustodyLedger:
                 "action": action_str,
                 "payload_hash": p_hash,
                 "previous_hash": prev_hash,
-            })
+            }
+            if exhibit_id is not None:
+                header_dict["exhibit_id"] = exhibit_id
+            header_raw = canonical_json(header_dict)
             b_hash = compute_sha256(header_raw)
             signature_hex = active_officer.sign(b_hash)
 
@@ -544,6 +553,7 @@ class CustodyLedger:
                 previous_hash=prev_hash,
                 block_hash=b_hash,
                 merkle_root=m_root,
+                exhibit_id=exhibit_id,
                 details=details,
             )
 
@@ -788,7 +798,7 @@ class CustodyLedger:
                         )
 
                 # 4. Header block hash recalculation
-                recomputed_header = canonical_json({
+                recomputed_header_dict: Dict[str, Any] = {
                     "index": entry.index,
                     "timestamp_utc": entry.timestamp_utc,
                     "timestamp_ist": entry.timestamp_ist,
@@ -798,7 +808,10 @@ class CustodyLedger:
                     "action": entry.action,
                     "payload_hash": entry.payload_hash,
                     "previous_hash": entry.previous_hash,
-                })
+                }
+                if entry.exhibit_id is not None:
+                    recomputed_header_dict["exhibit_id"] = entry.exhibit_id
+                recomputed_header = canonical_json(recomputed_header_dict)
                 recomputed_b_hash = compute_sha256(recomputed_header)
                 if entry.block_hash != recomputed_b_hash:
                     return LedgerVerificationResult(
@@ -916,6 +929,7 @@ class CustodyLedger:
                         previous_hash=b["previous_hash"],
                         block_hash=b["block_hash"],
                         merkle_root=b["merkle_root"],
+                        exhibit_id=b.get("exhibit_id"),
                         details=b.get("details", {}),
                     )
                     for b in blocks
