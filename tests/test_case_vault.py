@@ -3,6 +3,7 @@ Unit Tests for Portable Per-Case Vault Structure (case_vault.py)
 Department 1: Cyber Triage & Evidence Ingestion (SIH1744 / NIA Specification)
 """
 
+import json
 import shutil
 import sqlite3
 from pathlib import Path
@@ -10,6 +11,7 @@ from pathlib import Path
 import pytest
 
 from app.core.case_vault import CaseVault, VaultIntegrityReport, sanitize_case_id
+from app.core.custody_ledger import ChainTamperedError
 from app.core.intake_worker import EvidenceHasher
 from tests.test_image_reader import create_synthetic_mbr_image
 
@@ -80,3 +82,30 @@ class TestCaseVault:
         report_b = vault_b.verify_vault()
         assert report_b.is_valid is True
         assert vault_b.ledger.length == 2
+
+    def test_live_chain_integrity_auditor_on_open_and_export(self, tmp_path):
+        vault = CaseVault(case_id="NIA-AUDIT-01", base_dir=tmp_path)
+        img_path = create_synthetic_mbr_image(tmp_path, sector_size=512, total_sectors=60)
+        vault.register_exhibit(EvidenceHasher().verify_image(img_path))
+
+        # Valid export succeeds
+        out_path = vault.export_audit_trail(format="json")
+        assert out_path.is_file()
+
+        # Tamper with Block #1 in custody_chain.json on disk
+        doc = json.loads(vault.custody_chain_path.read_text(encoding="utf-8"))
+        doc["blocks"][1]["details"]["total_bytes"] = 999999999
+        vault.custody_chain_path.write_text(json.dumps(doc), encoding="utf-8")
+
+        # Opening with strict_audit=True raises ChainTamperedError identifying Block #1
+        with pytest.raises(ChainTamperedError, match="Block #1"):
+            CaseVault(case_id="NIA-AUDIT-01", base_dir=tmp_path, create_if_missing=False, strict_audit=True)
+
+        # Opening with strict_audit=False records broken_block_index in last_audit_result
+        reopened = CaseVault(case_id="NIA-AUDIT-01", base_dir=tmp_path, create_if_missing=False)
+        assert reopened.last_audit_result.is_valid is False
+        assert reopened.last_audit_result.broken_block_index == 1
+
+        # Exporting with strict_audit=True also raises ChainTamperedError
+        with pytest.raises(ChainTamperedError, match="Block #1"):
+            reopened.export_audit_trail(format="text", strict_audit=True)
