@@ -96,6 +96,13 @@ class RFC3161TimestampToken:
         """Serializes token to structured dictionary."""
         return asdict(self)
 
+    def save_tsr(self, output_path: Union[str, Path]) -> Path:
+        """Writes the raw DER-encoded RFC 3161 timestamp receipt (.tsr) to disk."""
+        out = Path(output_path)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_bytes(base64.b64decode(self.token_der_b64))
+        return out
+
     def to_text(self) -> str:
         """Renders token into court-admissible certificate text."""
         lines = [
