@@ -27,7 +27,13 @@ except ImportError:
     duckdb = None
     HAS_DUCKDB = False
 
-from .custody_ledger import CustodyAction, CustodyLedger, LedgerVerificationResult, OfficerIdentity
+from .custody_ledger import (
+    ChainTamperedError,
+    CustodyAction,
+    CustodyLedger,
+    LedgerVerificationResult,
+    OfficerIdentity,
+)
 
 
 def sanitize_case_id(case_id: str) -> str:
@@ -73,6 +79,7 @@ class CaseVault:
         officer_badge_id: str = "NIA-CYBER-001",
         officer_name: str = "Investigating Officer",
         create_if_missing: bool = True,
+        strict_audit: bool = False,
     ):
         self.raw_case_id = case_id
         self.case_id = sanitize_case_id(case_id)
@@ -83,6 +90,8 @@ class CaseVault:
         self.meta_db_path = self.vault_dir / "case_meta.sqlite"
         self.custody_chain_path = self.vault_dir / "custody_chain.json"
         self.exports_dir = self.vault_dir / "exports"
+
+        existed_before = self.custody_chain_path.exists()
 
         if create_if_missing:
             self._initialize_structure()
@@ -96,6 +105,11 @@ class CaseVault:
             default_officer_name=officer_name,
             auto_genesis=create_if_missing,
         )
+
+        # Live Chain Integrity Auditor: verify_chain() every time a case is opened
+        self.last_audit_result: LedgerVerificationResult = self.ledger.verify_chain()
+        if existed_before and strict_audit and not self.last_audit_result.is_valid:
+            raise ChainTamperedError(self.last_audit_result)
 
     def _initialize_structure(self) -> None:
         """Creates the vault directory, exports/, SQLite metadata DB, and DuckDB timeline DB."""
@@ -271,3 +285,18 @@ class CaseVault:
             ledger_verification=ledger_ver,
             missing_components=tuple(missing),
         )
+
+    def export_audit_trail(self, format: str = "text", strict_audit: bool = True) -> Path:
+        """
+        Live Chain Integrity Auditor on export: runs verify_chain() before exporting
+        the custody audit trail into exports/. Raises ChainTamperedError if strict_audit=True.
+        """
+        audit = self.ledger.verify_chain()
+        self.last_audit_result = audit
+        if strict_audit and not audit.is_valid:
+            raise ChainTamperedError(audit)
+
+        ext = {"text": "txt", "markdown": "md", "json": "json"}.get(format.lower(), "txt")
+        out_path = self.exports_dir / f"custody_audit.{ext}"
+        out_path.write_text(self.ledger.export_court_audit_trail(format=format), encoding="utf-8")
+        return out_path
