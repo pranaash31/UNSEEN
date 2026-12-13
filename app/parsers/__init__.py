@@ -1,8 +1,30 @@
 """Automated Artifact Extraction & Multi-Engine Parsing."""
 
 from .base import BaseParser, NormalizedEvent
+from .mft_parser import (
+    MACBTimestamps,
+    MFTEntry,
+    MFTParser,
+    TimestompAlert,
+    filetime_to_datetime,
+    filetime_to_iso,
+)
+from .usnjrnl_parser import (
+    USNRecord,
+    UsnJrnlParser,
+    decode_usn_reasons,
+)
 
 __all__ = [
     "BaseParser",
     "NormalizedEvent",
+    "MFTParser",
+    "MFTEntry",
+    "MACBTimestamps",
+    "TimestompAlert",
+    "filetime_to_datetime",
+    "filetime_to_iso",
+    "UsnJrnlParser",
+    "USNRecord",
+    "decode_usn_reasons",
 ]
