@@ -170,7 +170,7 @@ class BSACertificate:
             "=" * 84,
             "1. TECHNICAL FORENSIC ACQUISITION & INTEGRITY VERIFICATION:",
             f"   - Evidence Image Path  : {self.verification.image_path}",
-            f"   - Acquisition Tool     : {self.expert.tools_used}",
+            f"   - Acquisition Tool     : {self.expert.tools_used} (v{self.expert.tool_version})",
             f"   - Acquisition Size     : {self.verification.total_bytes:,} bytes",
             "   - Cryptographic Hash Manifest (Computed in a Single Uncompressed Pass):",
             f"       * SHA-256 : {self.verification.hashes.get('sha256', 'N/A')}",
@@ -295,6 +295,19 @@ class BSACertificate:
         ])
 
         return "\n".join(md)
+
+    def save_bundle(self, output_dir: Union[str, Path]) -> Dict[str, Path]:
+        """Saves the BSA Section 63(4) certificate in .txt, .md, and .json formats."""
+        out = Path(output_dir)
+        out.mkdir(parents=True, exist_ok=True)
+        txt_path = out / f"{self.certificate_id}.txt"
+        md_path = out / f"{self.certificate_id}.md"
+        json_path = out / f"{self.certificate_id}.json"
+
+        txt_path.write_text(self.to_text(), encoding="utf-8")
+        md_path.write_text(self.to_markdown(), encoding="utf-8")
+        json_path.write_text(self.to_json(), encoding="utf-8")
+        return {"text": txt_path, "markdown": md_path, "json": json_path}
 
 
 # ---------------------------------------------------------------------------
