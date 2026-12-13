@@ -48,6 +48,8 @@ class BSACustodianDetails:
     imei_or_mac: Optional[str] = None
     custody_start_date: Optional[str] = None
     custody_end_date: Optional[str] = None
+    regular_use_declaration: bool = True
+    operating_condition_remarks: str = "Device was in regular, lawful use and free from unauthorized alteration."
 
 
 @dataclass
@@ -58,6 +60,7 @@ class BSAExpertDetails:
     laboratory: str = "NIA Cyber Forensic Laboratory (CFL)"
     agency: str = "National Investigation Agency"
     tools_used: str = "UNSEEN Cyber Triage Engine (ForensicImageReader / pyewf / pytsk3)"
+    tool_version: str = "1.0.0"
 
 
 @dataclass
