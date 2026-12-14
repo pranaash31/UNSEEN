@@ -1,6 +1,12 @@
 """Automated Artifact Extraction & Multi-Engine Parsing."""
 
 from .base import BaseParser, NormalizedEvent
+from .execution_artifacts import (
+    AmcacheEntry,
+    AmcacheParser,
+    ShimcacheEntry,
+    ShimcacheParser,
+)
 from .mft_parser import (
     MACBTimestamps,
     MFTEntry,
@@ -8,6 +14,10 @@ from .mft_parser import (
     TimestompAlert,
     filetime_to_datetime,
     filetime_to_iso,
+)
+from .prefetch_parser import (
+    PrefetchEntry,
+    PrefetchParser,
 )
 from .usnjrnl_parser import (
     USNRecord,
@@ -27,4 +37,10 @@ __all__ = [
     "UsnJrnlParser",
     "USNRecord",
     "decode_usn_reasons",
+    "PrefetchParser",
+    "PrefetchEntry",
+    "ShimcacheParser",
+    "ShimcacheEntry",
+    "AmcacheParser",
+    "AmcacheEntry",
 ]
