@@ -9,3 +9,11 @@ To automatically extract and normalize key forensic artifacts from NTFS filesyst
   - Compares `$STANDARD_INFORMATION` (`0x10`) vs. `$FILE_NAME` (`0x30`) MACB timestamps to automatically detect **timestomping** (anti-forensic clock manipulation).
 - **`$UsnJrnl` Parser (`UsnJrnlParser`):**
   - Parses `USN_RECORD_V2` entries from `$UsnJrnl:$J` to track file creation, deletion, renaming, and data modification events.
+
+## 3. Windows Execution Artifacts (`prefetch_parser.py`, `execution_artifacts.py`)
+- **Prefetch (`.pf`) Parser (`PrefetchParser`):**
+  - Parses Windows Prefetch files (v17, v23, v26, v30) to extract executable name, run count, last run times, and loaded DLL/file lists.
+- **Shimcache (`ShimcacheParser`):**
+  - Parses Windows 10/11 `AppCompatCache` (`10ts`) binary blobs to prove program execution even after binaries are deleted.
+- **Amcache (`AmcacheParser`):**
+  - Normalizes `Amcache.hve` program records (`SHA-1`, file size, publisher, link date) into timeline events.
