@@ -23,3 +23,5 @@ To automatically extract and normalize key forensic artifacts from NTFS filesyst
   - Parses Windows `.lnk` binary headers (`0x4C`) to extract target paths, file sizes, MACB timestamps, and flags removable USB drives or network shares.
 - **Shellbags Parser (`ShellbagParser`):**
   - Reconstructs user folder browsing history from `BagMRU` records, including accessed USB drives and network shares.
+- **Jump Lists Parser (`JumpListParser`):**
+  - Normalizes `.automaticDestinations-ms` and `.customDestinations-ms` records to track recently opened files and access counts.
