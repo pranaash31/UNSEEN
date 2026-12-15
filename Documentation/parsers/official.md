@@ -21,3 +21,5 @@ To automatically extract and normalize key forensic artifacts from NTFS filesyst
 ## 4. User Activity Artifacts (`user_activity_parsers.py`)
 - **LNK (`.lnk` Shell Link) Parser (`LNKParser`):**
   - Parses Windows `.lnk` binary headers (`0x4C`) to extract target paths, file sizes, MACB timestamps, and flags removable USB drives or network shares.
+- **Shellbags Parser (`ShellbagParser`):**
+  - Reconstructs user folder browsing history from `BagMRU` records, including accessed USB drives and network shares.
