@@ -17,3 +17,7 @@ To automatically extract and normalize key forensic artifacts from NTFS filesyst
   - Parses Windows 10/11 `AppCompatCache` (`10ts`) binary blobs to prove program execution even after binaries are deleted.
 - **Amcache (`AmcacheParser`):**
   - Normalizes `Amcache.hve` program records (`SHA-1`, file size, publisher, link date) into timeline events.
+
+## 4. User Activity Artifacts (`user_activity_parsers.py`)
+- **LNK (`.lnk` Shell Link) Parser (`LNKParser`):**
+  - Parses Windows `.lnk` binary headers (`0x4C`) to extract target paths, file sizes, MACB timestamps, and flags removable USB drives or network shares.
