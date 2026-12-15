@@ -115,3 +115,97 @@ class LNKParser(BaseParser):
                     )
                 )
         return events
+
+
+@dataclass(frozen=True)
+class ShellbagEntry:
+    """Parsed Windows Registry Shellbag (BagMRU) folder browsing entry."""
+    folder_path: str
+    slot: str
+    last_interacted_utc: Optional[str] = None
+    source_type: str = "Local"  # "Local" | "USB" | "Network"
+
+
+class ShellbagParser(BaseParser):
+    """Normalizes Registry BagMRU Shellbag records into folder browsing history."""
+
+    @property
+    def parser_name(self) -> str:
+        return "WINDOWS_SHELLBAG_PARSER"
+
+    def parse_records(self, raw_records: List[Dict[str, Any]]) -> List[ShellbagEntry]:
+        entries: List[ShellbagEntry] = []
+        for rec in raw_records:
+            path = str(rec.get("folder_path") or rec.get("path") or "")
+            src_type = str(rec.get("source_type") or ("Network" if path.startswith("\\\\") else "Local"))
+            entries.append(
+                ShellbagEntry(
+                    folder_path=path,
+                    slot=str(rec.get("slot") or "0"),
+                    last_interacted_utc=rec.get("last_interacted_utc") or rec.get("timestamp_utc"),
+                    source_type=src_type,
+                )
+            )
+        return entries
+
+    def to_normalized_events(self, entries: List[ShellbagEntry]) -> List[NormalizedEvent]:
+        events: List[NormalizedEvent] = []
+        for entry in entries:
+            events.append(
+                NormalizedEvent(
+                    timestamp_utc=entry.last_interacted_utc or "",
+                    source_artifact="Shellbags",
+                    event_type="FOLDER_BROWSED",
+                    description=f"Browsed [{entry.source_type}] {entry.folder_path}",
+                    file_path=entry.folder_path,
+                    suspicion_score=15.0 if entry.source_type in ("USB", "Network") else 0.0,
+                    metadata={"slot": entry.slot, "source_type": entry.source_type},
+                )
+            )
+        return events
+
+
+@dataclass(frozen=True)
+class JumpListEntry:
+    """Parsed Windows Jump List (.automaticDestinations-ms / .customDestinations-ms) entry."""
+    app_id: str
+    target_path: str
+    access_count: int = 1
+    last_accessed_utc: Optional[str] = None
+
+
+class JumpListParser(BaseParser):
+    """Normalizes Windows Jump List DestList & embedded LNK streams."""
+
+    @property
+    def parser_name(self) -> str:
+        return "WINDOWS_JUMPLIST_PARSER"
+
+    def parse_records(self, raw_records: List[Dict[str, Any]]) -> List[JumpListEntry]:
+        entries: List[JumpListEntry] = []
+        for rec in raw_records:
+            entries.append(
+                JumpListEntry(
+                    app_id=str(rec.get("app_id") or "unknown"),
+                    target_path=str(rec.get("target_path") or ""),
+                    access_count=int(rec.get("access_count") or 1),
+                    last_accessed_utc=rec.get("last_accessed_utc") or rec.get("timestamp_utc"),
+                )
+            )
+        return entries
+
+    def to_normalized_events(self, entries: List[JumpListEntry]) -> List[NormalizedEvent]:
+        events: List[NormalizedEvent] = []
+        for entry in entries:
+            events.append(
+                NormalizedEvent(
+                    timestamp_utc=entry.last_accessed_utc or "",
+                    source_artifact="JumpLists",
+                    event_type="JUMPLIST_RECENT_FILE",
+                    description=f"JumpList ({entry.app_id}): {entry.target_path} (Count: {entry.access_count})",
+                    file_path=entry.target_path,
+                    suspicion_score=0.0,
+                    metadata={"app_id": entry.app_id, "access_count": entry.access_count},
+                )
+            )
+        return events
