@@ -24,6 +24,14 @@ from .usnjrnl_parser import (
     UsnJrnlParser,
     decode_usn_reasons,
 )
+from .user_activity_parsers import (
+    JumpListEntry,
+    JumpListParser,
+    LNKEntry,
+    LNKParser,
+    ShellbagEntry,
+    ShellbagParser,
+)
 
 __all__ = [
     "BaseParser",
@@ -43,4 +51,10 @@ __all__ = [
     "ShimcacheEntry",
     "AmcacheParser",
     "AmcacheEntry",
+    "LNKParser",
+    "LNKEntry",
+    "ShellbagParser",
+    "ShellbagEntry",
+    "JumpListParser",
+    "JumpListEntry",
 ]
