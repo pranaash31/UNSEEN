@@ -25,3 +25,7 @@ To automatically extract and normalize key forensic artifacts from NTFS filesyst
   - Reconstructs user folder browsing history from `BagMRU` records, including accessed USB drives and network shares.
 - **Jump Lists Parser (`JumpListParser`):**
   - Normalizes `.automaticDestinations-ms` and `.customDestinations-ms` records to track recently opened files and access counts.
+
+## 5. Recycle Bin & Volume Shadow Copies (`recycle_vss_parsers.py`)
+- **Recycle Bin (`RecycleBinParser`):**
+  - Parses `$I` metadata files (v1 Vista/Win7 and v2 Win10/11) inside `$Recycle.Bin` to recover original deleted file paths, file sizes, and deletion timestamps.
