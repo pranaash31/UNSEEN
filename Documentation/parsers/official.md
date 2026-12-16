@@ -29,3 +29,5 @@ To automatically extract and normalize key forensic artifacts from NTFS filesyst
 ## 5. Recycle Bin & Volume Shadow Copies (`recycle_vss_parsers.py`)
 - **Recycle Bin (`RecycleBinParser`):**
   - Parses `$I` metadata files (v1 Vista/Win7 and v2 Win10/11) inside `$Recycle.Bin` to recover original deleted file paths, file sizes, and deletion timestamps.
+- **Volume Shadow Copies (`VSSParser`):**
+  - Enumerates available Volume Shadow Copy (VSS) snapshots and their volume offsets for historical file recovery.
