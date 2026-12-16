@@ -19,6 +19,12 @@ from .prefetch_parser import (
     PrefetchEntry,
     PrefetchParser,
 )
+from .recycle_vss_parsers import (
+    RecycleBinEntry,
+    RecycleBinParser,
+    VSSParser,
+    VSSSnapshot,
+)
 from .usnjrnl_parser import (
     USNRecord,
     UsnJrnlParser,
@@ -57,4 +63,8 @@ __all__ = [
     "ShellbagEntry",
     "JumpListParser",
     "JumpListEntry",
+    "RecycleBinParser",
+    "RecycleBinEntry",
+    "VSSParser",
+    "VSSSnapshot",
 ]
