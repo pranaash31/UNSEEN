@@ -31,3 +31,7 @@ To automatically extract and normalize key forensic artifacts from NTFS filesyst
   - Parses `$I` metadata files (v1 Vista/Win7 and v2 Win10/11) inside `$Recycle.Bin` to recover original deleted file paths, file sizes, and deletion timestamps.
 - **Volume Shadow Copies (`VSSParser`):**
   - Enumerates available Volume Shadow Copy (VSS) snapshots and their volume offsets for historical file recovery.
+
+## 6. High-Speed Event Log & Sigma Rule Processing (`evtx_sidecar.py`)
+- **Hayabusa Integration:**
+  - Executes the compiled Rust `hayabusa` engine to scan `.evtx` Windows Event Logs against Sigma rules and maps severity levels (`critical`, `high`, `medium`, `low`) to suspicion scores.
