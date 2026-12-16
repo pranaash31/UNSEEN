@@ -91,3 +91,57 @@ class RecycleBinParser(BaseParser):
                 )
             )
         return events
+
+
+@dataclass(frozen=True)
+class VSSSnapshot:
+    """Represents an enumerated Windows Volume Shadow Copy (VSS) snapshot."""
+    shadow_id: str
+    volume_offset_bytes: int
+    created_utc: Optional[str] = None
+    store_size_bytes: int = 0
+    origin_machine: Optional[str] = None
+
+
+class VSSParser(BaseParser):
+    """Enumerates and normalizes Windows Volume Shadow Copy (VSS) snapshots."""
+
+    @property
+    def parser_name(self) -> str:
+        return "WINDOWS_VSS_PARSER"
+
+    def parse_records(self, raw_snapshots: List[Dict[str, Any]]) -> List[VSSSnapshot]:
+        """Normalizes discovered VSS catalog entries into typed VSSSnapshot objects."""
+        snapshots: List[VSSSnapshot] = []
+        for rec in raw_snapshots:
+            snapshots.append(
+                VSSSnapshot(
+                    shadow_id=str(rec.get("shadow_id") or rec.get("id") or ""),
+                    volume_offset_bytes=int(rec.get("volume_offset_bytes") or 0),
+                    created_utc=rec.get("created_utc") or rec.get("timestamp_utc"),
+                    store_size_bytes=int(rec.get("store_size_bytes") or 0),
+                    origin_machine=rec.get("origin_machine"),
+                )
+            )
+        return snapshots
+
+    def to_normalized_events(self, snapshots: List[VSSSnapshot]) -> List[NormalizedEvent]:
+        events: List[NormalizedEvent] = []
+        for snap in snapshots:
+            events.append(
+                NormalizedEvent(
+                    timestamp_utc=snap.created_utc or "",
+                    source_artifact="VSS",
+                    event_type="VSS_SNAPSHOT_AVAILABLE",
+                    description=f"Shadow Copy {snap.shadow_id} at offset {snap.volume_offset_bytes} ({snap.store_size_bytes} bytes)",
+                    file_path=None,
+                    suspicion_score=0.0,
+                    metadata={
+                        "shadow_id": snap.shadow_id,
+                        "volume_offset_bytes": snap.volume_offset_bytes,
+                        "store_size_bytes": snap.store_size_bytes,
+                        "origin_machine": snap.origin_machine,
+                    },
+                )
+            )
+        return events
