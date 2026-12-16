@@ -1,6 +1,12 @@
 """Automated Artifact Extraction & Multi-Engine Parsing."""
 
 from .base import BaseParser, NormalizedEvent
+from .evtx_sidecar import (
+    EvtxSidecarRunner,
+    SigmaAlert,
+    parse_chainsaw_json,
+    parse_hayabusa_json,
+)
 from .execution_artifacts import (
     AmcacheEntry,
     AmcacheParser,
@@ -67,4 +73,8 @@ __all__ = [
     "RecycleBinEntry",
     "VSSParser",
     "VSSSnapshot",
+    "EvtxSidecarRunner",
+    "SigmaAlert",
+    "parse_hayabusa_json",
+    "parse_chainsaw_json",
 ]
