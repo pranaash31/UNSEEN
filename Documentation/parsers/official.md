@@ -35,3 +35,5 @@ To automatically extract and normalize key forensic artifacts from NTFS filesyst
 ## 6. High-Speed Event Log & Sigma Rule Processing (`evtx_sidecar.py`)
 - **Hayabusa Integration:**
   - Executes the compiled Rust `hayabusa` engine to scan `.evtx` Windows Event Logs against Sigma rules and maps severity levels (`critical`, `high`, `medium`, `low`) to suspicion scores.
+- **Chainsaw & Non-Blocking `QProcess` Worker (`EvtxSidecarRunner`):**
+  - Integrates `chainsaw` for fast Sigma rule hunting and runs both Rust sidecars via non-blocking `PySide6.QtCore.QProcess` (with `subprocess` fallback for headless CLI).
