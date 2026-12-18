@@ -43,3 +43,7 @@ To automatically extract and normalize key forensic artifacts from NTFS filesyst
   - Prioritizes `4624` (Logon), `4625` (Failed Logon), `4648` (Explicit Credentials), and `4672` (Special Privileges Assigned) with MITRE ATT&CK mapping.
 - **Persistence, Execution, Network & PowerShell:**
   - Prioritizes `7045` (Service Installed), `4698` (Scheduled Task), `4688` / `Sysmon ID 1` (Process Creation), `Sysmon ID 3` (Network Connection), and `4104` (PowerShell Script Block Logging).
+
+## 8. Linux & macOS Log Support (`unix_log_parsers.py`)
+- **Syslog, Auth & Shell History (`SyslogAuthParser`, `ShellHistoryParser`):**
+  - Parses `auth.log`, `syslog`, `bash_history`, and `zsh_history` (including extended timestamps), flagging SSH brute-force attempts, `sudo` escalations, and suspicious shell commands.
