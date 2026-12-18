@@ -41,3 +41,77 @@ class CriticalEvent:
     mitre_tactic: str
     summary: str
     details: Dict[str, Any] = field(default_factory=dict)
+
+
+def _normalize_channel_hint(channel: str, event_id: int) -> str:
+    ch = channel.lower()
+    if "sysmon" in ch or event_id in (1, 3):
+        return "Sysmon"
+    if "powershell" in ch or event_id == 4104:
+        return "PowerShell"
+    if "system" in ch or event_id == 7045:
+        return "System"
+    return "Security"
+
+
+class CriticalEventFilter(BaseParser):
+    """Filters and prioritizes critical Windows Security, System, Sysmon, and PowerShell events."""
+
+    @property
+    def parser_name(self) -> str:
+        return "CRITICAL_SECURITY_SYSMON_FILTER"
+
+    def classify_event(self, raw: Dict[str, Any]) -> Optional[CriticalEvent]:
+        """Returns a CriticalEvent if the raw record matches a prioritized Event ID, else None."""
+        event_id = int(raw.get("EventID") or raw.get("event_id") or 0)
+        channel = str(raw.get("Channel") or raw.get("channel") or "Security")
+        hint = _normalize_channel_hint(channel, event_id)
+
+        spec = CRITICAL_EVENT_CATALOG.get((hint, event_id))
+        if not spec:
+            return None
+
+        category, event_type, score, tactic = spec
+        ts = str(raw.get("Timestamp") or raw.get("timestamp_utc") or "")
+        computer = raw.get("Computer") or raw.get("computer")
+        summary = str(raw.get("Summary") or raw.get("summary") or f"{event_type} (EventID {event_id})")
+
+        return CriticalEvent(
+            event_id=event_id,
+            channel=channel,
+            category=category,
+            event_type=event_type,
+            timestamp_utc=ts,
+            computer=computer,
+            suspicion_score=score,
+            mitre_tactic=tactic,
+            summary=summary,
+            details=raw,
+        )
+
+    def filter_events(self, raw_records: List[Dict[str, Any]]) -> List[CriticalEvent]:
+        """Filters a list of raw event records down to prioritized critical events."""
+        results: List[CriticalEvent] = []
+        for rec in raw_records:
+            ce = self.classify_event(rec)
+            if ce is not None:
+                results.append(ce)
+        return results
+
+    def to_normalized_events(self, events: List[CriticalEvent]) -> List[NormalizedEvent]:
+        return [
+            NormalizedEvent(
+                timestamp_utc=ev.timestamp_utc,
+                source_artifact=f"EVTX:{ev.channel}",
+                event_type=ev.event_type,
+                description=f"[{ev.category}] {ev.summary}",
+                file_path=ev.computer,
+                suspicion_score=ev.suspicion_score,
+                metadata={
+                    "event_id": ev.event_id,
+                    "channel": ev.channel,
+                    "mitre_tactic": ev.mitre_tactic,
+                },
+            )
+            for ev in events
+        ]
