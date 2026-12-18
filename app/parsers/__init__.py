@@ -36,6 +36,12 @@ from .recycle_vss_parsers import (
     VSSParser,
     VSSSnapshot,
 )
+from .unix_log_parsers import (
+    MacOSUnifiedLogParser,
+    ShellHistoryParser,
+    SyslogAuthParser,
+    UnixLogEntry,
+)
 from .usnjrnl_parser import (
     USNRecord,
     UsnJrnlParser,
