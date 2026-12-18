@@ -47,3 +47,5 @@ To automatically extract and normalize key forensic artifacts from NTFS filesyst
 ## 8. Linux & macOS Log Support (`unix_log_parsers.py`)
 - **Syslog, Auth & Shell History (`SyslogAuthParser`, `ShellHistoryParser`):**
   - Parses `auth.log`, `syslog`, `bash_history`, and `zsh_history` (including extended timestamps), flagging SSH brute-force attempts, `sudo` escalations, and suspicious shell commands.
+- **macOS Unified Logs (`MacOSUnifiedLogParser`):**
+  - Parses `log show --style json` exports into normalized timeline events, highlighting `Error` and `Fault` entries.
