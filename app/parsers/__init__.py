@@ -1,6 +1,11 @@
 """Automated Artifact Extraction & Multi-Engine Parsing."""
 
 from .base import BaseParser, NormalizedEvent
+from .critical_events import (
+    CRITICAL_EVENT_CATALOG,
+    CriticalEvent,
+    CriticalEventFilter,
+)
 from .evtx_sidecar import (
     EvtxSidecarRunner,
     SigmaAlert,
