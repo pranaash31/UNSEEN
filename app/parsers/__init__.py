@@ -36,6 +36,11 @@ from .recycle_vss_parsers import (
     VSSParser,
     VSSSnapshot,
 )
+from .registry_persistence import (
+    PERSISTENCE_KEY_CATALOG,
+    RegistryPersistenceEntry,
+    RegistryPersistenceParser,
+)
 from .unix_log_parsers import (
     MacOSUnifiedLogParser,
     ShellHistoryParser,
