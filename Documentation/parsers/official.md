@@ -53,3 +53,5 @@ To automatically extract and normalize key forensic artifacts from NTFS filesyst
 ## 9. Windows Registry Hive Forensics (`registry_persistence.py`)
 - **Persistence Mechanisms (`RegistryPersistenceParser`):**
   - Audits `Run`, `RunOnce`, `Winlogon`, `Image File Execution Options (IFEO)`, and `AppInit_DLLs` across `SOFTWARE` and `NTUSER.DAT`.
+- **Services & Suspicious Path Scoring:**
+  - Audits `Services` keys in `SYSTEM` and boosts suspicion scores when values reference `\Temp\`, `\AppData\`, `powershell`, `cmd.exe`, or `rundll32`.
