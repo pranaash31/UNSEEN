@@ -36,3 +36,85 @@ class RegistryPersistenceEntry:
     last_write_utc: Optional[str]
     suspicion_score: float
     is_suspicious_path: bool = False
+
+
+_SUSPICIOUS_INDICATORS = (
+    "\\temp\\",
+    "\\appdata\\",
+    "\\public\\",
+    "powershell",
+    "cmd.exe",
+    "rundll32",
+    "regsvr32",
+    "mshta",
+    "-enc ",
+)
+
+
+class RegistryPersistenceParser(BaseParser):
+    """Audits Windows Registry persistence keys across SOFTWARE, SYSTEM, and NTUSER.DAT."""
+
+    @property
+    def parser_name(self) -> str:
+        return "WINDOWS_REGISTRY_PERSISTENCE_PARSER"
+
+    def audit_records(self, raw_records: List[Dict[str, Any]]) -> List[RegistryPersistenceEntry]:
+        """Audits extracted registry key/value records for persistence mechanisms."""
+        entries: List[RegistryPersistenceEntry] = []
+
+        for rec in raw_records:
+            key_path = str(rec.get("key_path") or "")
+            key_lower = key_path.lower()
+            val_name = str(rec.get("value_name") or "")
+            val_data = str(rec.get("value_data") or "")
+            hive = str(rec.get("hive") or "SOFTWARE")
+            last_write = rec.get("last_write_utc") or rec.get("timestamp_utc")
+
+            # Match against persistence key catalog
+            matched = None
+            for pattern, info in PERSISTENCE_KEY_CATALOG.items():
+                if pattern in key_lower or (pattern == "appinit_dlls" and val_name.lower() == "appinit_dlls"):
+                    matched = info
+                    break
+
+            if not matched:
+                continue
+
+            category, _default_hive, base_score = matched
+            data_lower = val_data.lower()
+            is_suspicious = any(ind in data_lower for ind in _SUSPICIOUS_INDICATORS)
+            score = min(100.0, base_score + (25.0 if is_suspicious else 0.0))
+
+            entries.append(
+                RegistryPersistenceEntry(
+                    hive=hive,
+                    category=category,
+                    key_path=key_path,
+                    value_name=val_name,
+                    value_data=val_data,
+                    last_write_utc=last_write,
+                    suspicion_score=score,
+                    is_suspicious_path=is_suspicious,
+                )
+            )
+        return entries
+
+    def to_normalized_events(self, entries: List[RegistryPersistenceEntry]) -> List[NormalizedEvent]:
+        return [
+            NormalizedEvent(
+                timestamp_utc=e.last_write_utc or "",
+                source_artifact=f"Registry:{e.hive}",
+                event_type=f"PERSISTENCE_{e.category.upper()}",
+                description=f"[{e.category}] {e.key_path}\\{e.value_name} = {e.value_data}",
+                file_path=e.value_data,
+                suspicion_score=e.suspicion_score,
+                metadata={
+                    "hive": e.hive,
+                    "category": e.category,
+                    "key_path": e.key_path,
+                    "value_name": e.value_name,
+                    "is_suspicious_path": e.is_suspicious_path,
+                },
+            )
+            for e in entries
+        ]
