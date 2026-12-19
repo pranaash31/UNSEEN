@@ -57,3 +57,4 @@ To automatically extract and normalize key forensic artifacts from NTFS filesyst
   - Audits `Services` keys in `SYSTEM` and boosts suspicion scores when values reference `\Temp\`, `\AppData\`, `powershell`, `cmd.exe`, or `rundll32`.
 - **External Storage & USB Attribution (`usb_attribution.py`):**
   - Parses `SYSTEM\CurrentControlSet\Enum\USBSTOR` to extract vendor IDs, product names, serial numbers, and first/last connection times.
+  - Correlates `SYSTEM\MountedDevices` to map removable drive serial numbers to assigned drive letters (e.g., `F:`).
