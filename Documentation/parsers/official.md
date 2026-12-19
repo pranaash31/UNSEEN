@@ -58,3 +58,5 @@ To automatically extract and normalize key forensic artifacts from NTFS filesyst
 - **External Storage & USB Attribution (`usb_attribution.py`):**
   - Parses `SYSTEM\CurrentControlSet\Enum\USBSTOR` to extract vendor IDs, product names, serial numbers, and first/last connection times.
   - Correlates `SYSTEM\MountedDevices` to map removable drive serial numbers to assigned drive letters (e.g., `F:`).
+- **User Activity & Account Profiling (`account_profiling.py`):**
+  - Extracts `SAM` local user RIDs, login counts, and password last-set timestamps, plus `UserAssist` ROT13-decoded execution counters.
