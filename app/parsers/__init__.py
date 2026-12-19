@@ -47,6 +47,12 @@ from .unix_log_parsers import (
     SyslogAuthParser,
     UnixLogEntry,
 )
+from .usb_attribution import (
+    MountedDeviceEntry,
+    USBAttributionParser,
+    USBDeviceEntry,
+    parse_usbstor_key,
+)
 from .usnjrnl_parser import (
     USNRecord,
     UsnJrnlParser,
