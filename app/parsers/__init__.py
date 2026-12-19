@@ -1,5 +1,13 @@
 """Automated Artifact Extraction & Multi-Engine Parsing."""
 
+from .account_profiling import (
+    AccountProfilingParser,
+    RecentDocEntry,
+    SAMAccountEntry,
+    TypedPathEntry,
+    UserAssistEntry,
+    rot13_decode,
+)
 from .base import BaseParser, NormalizedEvent
 from .critical_events import (
     CRITICAL_EVENT_CATALOG,
