@@ -60,3 +60,4 @@ To automatically extract and normalize key forensic artifacts from NTFS filesyst
   - Correlates `SYSTEM\MountedDevices` to map removable drive serial numbers to assigned drive letters (e.g., `F:`).
 - **User Activity & Account Profiling (`account_profiling.py`):**
   - Extracts `SAM` local user RIDs, login counts, and password last-set timestamps, plus `UserAssist` ROT13-decoded execution counters.
+  - Parses `TypedPaths` (Explorer address bar history) and `RecentDocs` from `NTUSER.DAT`.
