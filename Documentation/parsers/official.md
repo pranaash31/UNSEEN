@@ -49,3 +49,7 @@ To automatically extract and normalize key forensic artifacts from NTFS filesyst
   - Parses `auth.log`, `syslog`, `bash_history`, and `zsh_history` (including extended timestamps), flagging SSH brute-force attempts, `sudo` escalations, and suspicious shell commands.
 - **macOS Unified Logs (`MacOSUnifiedLogParser`):**
   - Parses `log show --style json` exports into normalized timeline events, highlighting `Error` and `Fault` entries.
+
+## 9. Windows Registry Hive Forensics (`registry_persistence.py`)
+- **Persistence Mechanisms (`RegistryPersistenceParser`):**
+  - Audits `Run`, `RunOnce`, `Winlogon`, `Image File Execution Options (IFEO)`, and `AppInit_DLLs` across `SOFTWARE` and `NTUSER.DAT`.
