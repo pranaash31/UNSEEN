@@ -61,3 +61,7 @@ To automatically extract and normalize key forensic artifacts from NTFS filesyst
 - **User Activity & Account Profiling (`account_profiling.py`):**
   - Extracts `SAM` local user RIDs, login counts, and password last-set timestamps, plus `UserAssist` ROT13-decoded execution counters.
   - Parses `TypedPaths` (Explorer address bar history) and `RecentDocs` from `NTUSER.DAT`.
+
+## 10. Network Activity, Browser & Communication (`network_srum.py`)
+- **System Resource Usage Monitor (`SrumParser`):**
+  - Parses `SRUDB.dat` ESE Network Data Usage tables (`{973F5D5C-1D90-4944-BE8E-24B94231A174}`) to quantify exact bytes sent and received per executable and user SID.
