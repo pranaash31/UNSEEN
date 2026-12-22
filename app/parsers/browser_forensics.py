@@ -89,3 +89,112 @@ class BrowserSessionEntry:
     tab_url: str
     tab_title: str
     is_dark_web: bool = False
+
+
+class BrowserForensicsParser(BaseParser):
+    """Parses Chromium (Chrome/Edge/Brave) and Mozilla (Firefox/Tor) SQLite databases."""
+
+    @property
+    def parser_name(self) -> str:
+        return "BROWSER_DARKWEB_FORENSICS_PARSER"
+
+    def parse_chromium_history(self, db_path: Union[str, Path], browser: str = "Chrome") -> tuple[List[BrowserHistoryEntry], List[BrowserDownloadEntry]]:
+        """Extracts URLs and downloads from a Chromium History SQLite database."""
+        history: List[BrowserHistoryEntry] = []
+        downloads: List[BrowserDownloadEntry] = []
+
+        with sqlite3.connect(f"file:{Path(db_path).resolve()}?mode=ro", uri=True) as conn:
+            try:
+                for url, title, visits, last_ts in conn.execute(
+                    "SELECT url, title, visit_count, last_visit_time FROM urls"
+                ):
+                    url_s = str(url or "")
+                    history.append(
+                        BrowserHistoryEntry(
+                            browser=browser,
+                            url=url_s,
+                            title=str(title or ""),
+                            visit_count=int(visits or 0),
+                            last_visit_utc=webkit_to_iso(int(last_ts or 0)),
+                            is_dark_web=is_dark_web_url(url_s),
+                        )
+                    )
+            except sqlite3.Error:
+                pass
+
+            try:
+                for target, total_b, start_ts, tab_url in conn.execute(
+                    "SELECT target_path, total_bytes, start_time, tab_url FROM downloads"
+                ):
+                    downloads.append(
+                        BrowserDownloadEntry(
+                            browser=browser,
+                            target_path=str(target or ""),
+                            source_url=str(tab_url or ""),
+                            total_bytes=int(total_b or 0),
+                            start_time_utc=webkit_to_iso(int(start_ts or 0)),
+                        )
+                    )
+            except sqlite3.Error:
+                pass
+
+        return history, downloads
+
+    def parse_firefox_places(self, db_path: Union[str, Path], browser: str = "Tor") -> List[BrowserHistoryEntry]:
+        """Extracts URLs from Firefox or Tor Browser places.sqlite."""
+        history: List[BrowserHistoryEntry] = []
+        with sqlite3.connect(f"file:{Path(db_path).resolve()}?mode=ro", uri=True) as conn:
+            try:
+                for url, title, visits, last_ts in conn.execute(
+                    "SELECT url, title, visit_count, last_visit_date FROM moz_places"
+                ):
+                    url_s = str(url or "")
+                    history.append(
+                        BrowserHistoryEntry(
+                            browser=browser,
+                            url=url_s,
+                            title=str(title or ""),
+                            visit_count=int(visits or 0),
+                            last_visit_utc=prtime_to_iso(int(last_ts or 0)),
+                            is_dark_web=is_dark_web_url(url_s),
+                        )
+                    )
+            except sqlite3.Error:
+                pass
+        return history
+
+    def to_normalized_events(
+        self,
+        history: Optional[List[BrowserHistoryEntry]] = None,
+        downloads: Optional[List[BrowserDownloadEntry]] = None,
+    ) -> List[NormalizedEvent]:
+        events: List[NormalizedEvent] = []
+
+        for h in history or []:
+            score = 75.0 if (h.is_dark_web or h.browser.lower() == "tor") else 0.0
+            events.append(
+                NormalizedEvent(
+                    timestamp_utc=h.last_visit_utc,
+                    source_artifact=f"Browser:{h.browser}",
+                    event_type="DARK_WEB_VISIT" if h.is_dark_web else "BROWSER_HISTORY",
+                    description=f"[{h.browser}] Visited {h.url} (Visits: {h.visit_count})",
+                    file_path=h.url,
+                    suspicion_score=score,
+                    metadata={"title": h.title, "visit_count": h.visit_count, "is_dark_web": h.is_dark_web},
+                )
+            )
+
+        for d in downloads or []:
+            events.append(
+                NormalizedEvent(
+                    timestamp_utc=d.start_time_utc,
+                    source_artifact=f"Browser:{d.browser}",
+                    event_type="BROWSER_DOWNLOAD",
+                    description=f"[{d.browser}] Downloaded {d.target_path} from {d.source_url} ({d.total_bytes} bytes)",
+                    file_path=d.target_path,
+                    suspicion_score=20.0,
+                    metadata={"source_url": d.source_url, "total_bytes": d.total_bytes},
+                )
+            )
+
+        return events
