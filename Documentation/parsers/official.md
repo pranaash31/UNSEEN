@@ -68,3 +68,4 @@ To automatically extract and normalize key forensic artifacts from NTFS filesyst
   - Aggregates per-executable totals and flags outbound data exfiltration spikes (`EXFILTRATION_SPIKE`).
 - **Browser & Dark-Web Forensics (`browser_forensics.py`):**
   - Parses Chrome, Edge, and Brave Chromium SQLite databases (`History`, `urls`, `downloads`) in strict read-only mode.
+  - Parses Firefox & Tor Browser `places.sqlite` (`moz_places`) and flags `.onion` / `.i2p` dark-web visits (`DARK_WEB_VISIT`).
