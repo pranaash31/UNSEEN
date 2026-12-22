@@ -66,3 +66,5 @@ To automatically extract and normalize key forensic artifacts from NTFS filesyst
 - **System Resource Usage Monitor (`SrumParser`):**
   - Parses `SRUDB.dat` ESE Network Data Usage tables (`{973F5D5C-1D90-4944-BE8E-24B94231A174}`) to quantify exact bytes sent and received per executable and user SID.
   - Aggregates per-executable totals and flags outbound data exfiltration spikes (`EXFILTRATION_SPIKE`).
+- **Browser & Dark-Web Forensics (`browser_forensics.py`):**
+  - Parses Chrome, Edge, and Brave Chromium SQLite databases (`History`, `urls`, `downloads`) in strict read-only mode.
