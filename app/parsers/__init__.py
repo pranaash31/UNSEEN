@@ -34,6 +34,11 @@ from .mft_parser import (
     filetime_to_datetime,
     filetime_to_iso,
 )
+from .network_srum import (
+    SRUM_NETWORK_DATA_TABLE_GUID,
+    SRUMNetworkEntry,
+    SrumParser,
+)
 from .prefetch_parser import (
     PrefetchEntry,
     PrefetchParser,
