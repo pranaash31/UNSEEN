@@ -9,6 +9,15 @@ from .account_profiling import (
     rot13_decode,
 )
 from .base import BaseParser, NormalizedEvent
+from .browser_forensics import (
+    BrowserBookmarkEntry,
+    BrowserCookieEntry,
+    BrowserDownloadEntry,
+    BrowserForensicsParser,
+    BrowserHistoryEntry,
+    BrowserSessionEntry,
+    is_dark_web_url,
+)
 from .critical_events import (
     CRITICAL_EVENT_CATALOG,
     CriticalEvent,
