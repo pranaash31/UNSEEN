@@ -48,6 +48,14 @@ from .network_srum import (
     SRUMNetworkEntry,
     SrumParser,
 )
+from .network_config import (
+    ArpEntry,
+    DhcpLeaseEntry,
+    HostsFileEntry,
+    NetworkConfigParser,
+    WifiProfileEntry,
+    parse_hosts_file,
+)
 from .prefetch_parser import (
     PrefetchEntry,
     PrefetchParser,
