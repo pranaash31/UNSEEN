@@ -71,3 +71,4 @@ To automatically extract and normalize key forensic artifacts from NTFS filesyst
   - Parses Firefox & Tor Browser `places.sqlite` (`moz_places`) and flags `.onion` / `.i2p` dark-web visits (`DARK_WEB_VISIT`).
 - **Network Configuration & DNS Cache (`network_config.py`):**
   - Recovers Wi-Fi SSID profiles (`WLAN-AutoConfig`) and detects suspicious DNS hijacking/redirects in `hosts` files.
+  - Parses `ARP` tables and `DHCP` leases into normalized timeline events.
