@@ -69,3 +69,5 @@ To automatically extract and normalize key forensic artifacts from NTFS filesyst
 - **Browser & Dark-Web Forensics (`browser_forensics.py`):**
   - Parses Chrome, Edge, and Brave Chromium SQLite databases (`History`, `urls`, `downloads`) in strict read-only mode.
   - Parses Firefox & Tor Browser `places.sqlite` (`moz_places`) and flags `.onion` / `.i2p` dark-web visits (`DARK_WEB_VISIT`).
+- **Network Configuration & DNS Cache (`network_config.py`):**
+  - Recovers Wi-Fi SSID profiles (`WLAN-AutoConfig`) and detects suspicious DNS hijacking/redirects in `hosts` files.
