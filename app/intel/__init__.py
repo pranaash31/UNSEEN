@@ -6,6 +6,14 @@ from .ioc_correlator import (
     IOCRecord,
     IOCType,
 )
+from .mitre_mapper import (
+    MitreMapping,
+    MitreTagger,
+)
+from .regex_hunter import (
+    RegexArtifactHit,
+    RegexHunter,
+)
 from .yara_scanner import (
     DEFAULT_NIA_YARA_RULES,
     YaraMatch,
@@ -20,4 +28,8 @@ __all__ = [
     "IOCRecord",
     "IOCMatch",
     "IOCType",
+    "RegexHunter",
+    "RegexArtifactHit",
+    "MitreTagger",
+    "MitreMapping",
 ]
