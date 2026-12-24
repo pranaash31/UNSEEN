@@ -13,3 +13,6 @@ To operate 100% offline using locally bundled, version-controlled threat intelli
 
 ## 4. Heuristic & Regex Artifact Hunter (`regex_hunter.py`)
 - **`RegexHunter`:** Scans unallocated clusters and documents for Bitcoin/Monero/USDT wallets, `.onion` URLs, Telegram/Signal invites, IMEI/IMSI numbers, and Indian identity/financial patterns (PAN, Aadhaar, UPI).
+
+## 5. MITRE ATT&CK Auto-Tagging (`mitre_mapper.py`)
+- **`MitreTagger`:** Automatically maps Sigma rule hits, YARA matches, and Registry persistence findings to official MITRE ATT&CK Tactics and Techniques (e.g., `TA0002 Execution / T1059.001 PowerShell`).
