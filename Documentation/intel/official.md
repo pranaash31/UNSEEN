@@ -9,3 +9,4 @@ To operate 100% offline using locally bundled, version-controlled threat intelli
 
 ## 3. Multi-Type IOC Correlation Engine (`ioc_correlator.py`)
 - **`IOCCorrelator`:** Cross-references extracted artifacts against an indexed local SQLite threat database (`ioc_indicators` with `idx_ioc_lookup`) for fast offline matching.
+- **Supported IOCs & Feeds:** Matches `MD5`, `SHA-1`, `SHA-256`, `IPv4`, `IPv6`, `domain`, `URL`, `mutex`, and `email` indicators curated from ThreatFox, MalwareBazaar, AlienVault OTX, and NIA watchlists.
