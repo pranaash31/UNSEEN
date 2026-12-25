@@ -14,3 +14,7 @@ To eliminate investigator alert fatigue across hundreds of thousands of system e
   - Converts UTC timestamps to Indian Standard Time (`UTC+05:30`) and flags anomalous late-night activity bursts (`01:00–05:00 IST`).
 - **Rapid File-Deletion Cascades:**
   - Uses a sliding time window over `$MFT`, `$UsnJrnl`, and `$Recycle.Bin` deletion events to flag mass anti-forensic wiping (`DELETION_CASCADE`).
+
+## 4. Execution Path & Masquerading Heuristics (`masquerading_heuristics.py`)
+- **User-Writable Paths & Double Extensions (`MasqueradingDetector`):**
+  - Flags binaries running from `\AppData\Local\Temp`, `\Users\Public`, or `\ProgramData`, as well as double extensions like `invoice.pdf.exe`.
