@@ -44,3 +44,55 @@ class AncestryAlert:
     rarity_score: float
     is_anomalous: bool
     reason: str
+
+
+def _exe_name(path_or_name: str) -> str:
+    return PureWindowsPath(path_or_name.replace("/", "\\").lower()).name
+
+
+class ProcessAncestryScorer:
+    """Scores single parent-child pairs and multi-hop process ancestry chains."""
+
+    def score_pair(self, parent: str, child: str) -> AncestryAlert:
+        p = _exe_name(parent)
+        c = _exe_name(child)
+        chain_str = f"{p} -> {c}"
+
+        if (p, c) in ABNORMAL_PARENT_CHILD_RULES:
+            score, reason = ABNORMAL_PARENT_CHILD_RULES[(p, c)]
+            return AncestryAlert(chain=chain_str, rarity_score=score, is_anomalous=True, reason=reason)
+
+        if c in LOLBIN_CHILDREN and p not in ("explorer.exe", "services.exe", "svchost.exe"):
+            return AncestryAlert(
+                chain=chain_str,
+                rarity_score=50.0,
+                is_anomalous=True,
+                reason=f"Unusual parent '{p}' spawning LOLBin '{c}'",
+            )
+
+        return AncestryAlert(chain=chain_str, rarity_score=0.0, is_anomalous=False, reason="Normal ancestry")
+
+    def score_chain(self, processes: List[str]) -> AncestryAlert:
+        """Scores a multi-hop process chain (e.g., ['winword.exe', 'cmd.exe', 'powershell.exe'])."""
+        if len(processes) < 2:
+            return AncestryAlert(chain=" -> ".join(processes), rarity_score=0.0, is_anomalous=False, reason="Single process")
+
+        max_score = 0.0
+        reasons: List[str] = []
+        for i in range(len(processes) - 1):
+            hop = self.score_pair(processes[i], processes[i + 1])
+            if hop.is_anomalous:
+                max_score = max(max_score, hop.rarity_score)
+                reasons.append(hop.reason)
+
+        # Multi-hop escalation bonus
+        if len(reasons) >= 2:
+            max_score = min(100.0, max_score + 10.0)
+
+        chain_str = " -> ".join(_exe_name(p) for p in processes)
+        return AncestryAlert(
+            chain=chain_str,
+            rarity_score=max_score,
+            is_anomalous=bool(reasons),
+            reason="; ".join(reasons) if reasons else "Normal ancestry",
+        )
