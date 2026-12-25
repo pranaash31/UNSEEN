@@ -12,3 +12,5 @@ To eliminate investigator alert fatigue across hundreds of thousands of system e
 ## 3. Temporal Burst & Off-Hours Scoring (`temporal_scoring.py`)
 - **Off-Hours IST Detection (`is_off_hours_ist`, `TemporalBurstScorer`):**
   - Converts UTC timestamps to Indian Standard Time (`UTC+05:30`) and flags anomalous late-night activity bursts (`01:00–05:00 IST`).
+- **Rapid File-Deletion Cascades:**
+  - Uses a sliding time window over `$MFT`, `$UsnJrnl`, and `$Recycle.Bin` deletion events to flag mass anti-forensic wiping (`DELETION_CASCADE`).
