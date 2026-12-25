@@ -8,3 +8,7 @@ To eliminate investigator alert fatigue across hundreds of thousands of system e
   - Computes byte-level Shannon entropy (`0.0` to `8.0`) over executables and command-line arguments.
 - **`ForensicFeatureExtractor`:**
   - Flags packed/encrypted binaries (`entropy >= 7.0` → `PACKED_OR_ENCRYPTED`) and Base64/XOR-obfuscated PowerShell command lines (`entropy >= 4.5` → `OBFUSCATED_CMD`).
+
+## 3. Temporal Burst & Off-Hours Scoring (`temporal_scoring.py`)
+- **Off-Hours IST Detection (`is_off_hours_ist`, `TemporalBurstScorer`):**
+  - Converts UTC timestamps to Indian Standard Time (`UTC+05:30`) and flags anomalous late-night activity bursts (`01:00–05:00 IST`).
