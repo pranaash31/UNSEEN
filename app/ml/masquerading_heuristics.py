@@ -65,3 +65,54 @@ class MasqueradingAlert:
     flags: List[str] = field(default_factory=list)
     suspicion_score: float = 0.0
     reason: str = ""
+
+
+class MasqueradingDetector:
+    """Detects execution from user-writable paths, double extensions, and process typosquatting."""
+
+    def inspect_path(self, file_path: str) -> MasqueradingAlert:
+        normalized = file_path.replace("/", "\\").lower()
+        name = PureWindowsPath(normalized).name
+        flags: List[str] = []
+        reasons: List[str] = []
+        score = 0.0
+
+        # 1. User-writable execution path
+        if any(p in normalized for p in USER_WRITABLE_PATHS):
+            flags.append("USER_WRITABLE_PATH")
+            reasons.append("Executes from user-writable directory")
+            score += 40.0
+
+        # 2. Double file extension (e.g., invoice.pdf.exe)
+        if _DOUBLE_EXT_RE.search(name):
+            flags.append("DOUBLE_EXTENSION")
+            reasons.append("Double file extension masquerading")
+            score += 55.0
+
+        # 3. System process outside System32 / SysWOW64
+        if name in CRITICAL_SYSTEM_PROCESSES:
+            is_legit_dir = (
+                "\\windows\\system32\\" in normalized
+                or "\\windows\\syswow64\\" in normalized
+                or (name == "explorer.exe" and "\\windows\\explorer.exe" in normalized)
+            )
+            if not is_legit_dir:
+                flags.append("SYSTEM_PROCESS_OUTSIDE_SYSTEM32")
+                reasons.append(f"System binary '{name}' executing outside System32")
+                score += 75.0
+        else:
+            # 4. System process typosquatting (edit distance 1 or 2, e.g., svch0st.exe)
+            for sys_proc in CRITICAL_SYSTEM_PROCESSES:
+                dist = levenshtein_distance(name, sys_proc)
+                if 1 <= dist <= 2:
+                    flags.append("PROCESS_TYPOSQUATTING")
+                    reasons.append(f"Typosquatted system binary '{name}' (resembles '{sys_proc}')")
+                    score += 80.0
+                    break
+
+        return MasqueradingAlert(
+            file_path=file_path,
+            flags=flags,
+            suspicion_score=min(100.0, score),
+            reason="; ".join(reasons) if reasons else "Clean",
+        )
