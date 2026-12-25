@@ -18,3 +18,5 @@ To eliminate investigator alert fatigue across hundreds of thousands of system e
 ## 4. Execution Path & Masquerading Heuristics (`masquerading_heuristics.py`)
 - **User-Writable Paths & Double Extensions (`MasqueradingDetector`):**
   - Flags binaries running from `\AppData\Local\Temp`, `\Users\Public`, or `\ProgramData`, as well as double extensions like `invoice.pdf.exe`.
+- **System Process Typosquatting:**
+  - Uses Levenshtein edit distance to catch typosquatted binaries (`svch0st.exe`) and flags critical Windows processes (`lsass.exe`, `svchost.exe`) executing outside `System32`/`SysWOW64`.
