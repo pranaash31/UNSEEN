@@ -11,6 +11,11 @@ from .masquerading_heuristics import (
     MasqueradingDetector,
     levenshtein_distance,
 )
+from .process_ancestry import (
+    ABNORMAL_PARENT_CHILD_RULES,
+    AncestryAlert,
+    ProcessAncestryScorer,
+)
 from .temporal_scoring import (
     TemporalAlert,
     TemporalBurstScorer,
@@ -28,4 +33,7 @@ __all__ = [
     "MasqueradingDetector",
     "MasqueradingAlert",
     "levenshtein_distance",
+    "ProcessAncestryScorer",
+    "AncestryAlert",
+    "ABNORMAL_PARENT_CHILD_RULES",
 ]
