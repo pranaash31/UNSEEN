@@ -20,3 +20,7 @@ To eliminate investigator alert fatigue across hundreds of thousands of system e
   - Flags binaries running from `\AppData\Local\Temp`, `\Users\Public`, or `\ProgramData`, as well as double extensions like `invoice.pdf.exe`.
 - **System Process Typosquatting:**
   - Uses Levenshtein edit distance to catch typosquatted binaries (`svch0st.exe`) and flags critical Windows processes (`lsass.exe`, `svchost.exe`) executing outside `System32`/`SysWOW64`.
+
+## 5. Process Ancestry Rarity (`process_ancestry.py`)
+- **`ProcessAncestryScorer`:**
+  - Scores abnormal parent-child execution pairs such as `winword.exe -> cmd.exe` or `explorer.exe -> rundll32.exe`.
