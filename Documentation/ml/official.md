@@ -24,3 +24,4 @@ To eliminate investigator alert fatigue across hundreds of thousands of system e
 ## 5. Process Ancestry Rarity (`process_ancestry.py`)
 - **`ProcessAncestryScorer`:**
   - Scores abnormal parent-child execution pairs such as `winword.exe -> cmd.exe` or `explorer.exe -> rundll32.exe`.
+  - Evaluates multi-hop execution chains (`winword.exe -> cmd.exe -> powershell.exe`) with an escalation bonus.
