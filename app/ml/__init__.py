@@ -6,6 +6,11 @@ from .feature_engineering import (
     shannon_entropy,
     string_entropy,
 )
+from .masquerading_heuristics import (
+    MasqueradingAlert,
+    MasqueradingDetector,
+    levenshtein_distance,
+)
 from .temporal_scoring import (
     TemporalAlert,
     TemporalBurstScorer,
@@ -20,4 +25,7 @@ __all__ = [
     "TemporalBurstScorer",
     "TemporalAlert",
     "is_off_hours_ist",
+    "MasqueradingDetector",
+    "MasqueradingAlert",
+    "levenshtein_distance",
 ]
