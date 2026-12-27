@@ -5,6 +5,11 @@ from .anomaly_detector import (
     CaseAnomalyDetector,
     event_to_feature_row,
 )
+from .attack_graph import (
+    AttackChainSummary,
+    AttackGraphBuilder,
+    GraphNode,
+)
 from .feature_engineering import (
     EntropyAssessment,
     ForensicFeatureExtractor,
@@ -44,4 +49,7 @@ __all__ = [
     "CaseAnomalyDetector",
     "AnomalyResult",
     "event_to_feature_row",
+    "AttackGraphBuilder",
+    "AttackChainSummary",
+    "GraphNode",
 ]
