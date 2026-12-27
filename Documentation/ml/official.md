@@ -30,3 +30,5 @@ To eliminate investigator alert fatigue across hundreds of thousands of system e
 - **`CaseAnomalyDetector` (`IsolationForest`):**
   - Dynamically trains an unsupervised `scikit-learn` `IsolationForest` per case on normalized event features (`cmdline_entropy`, `desc_len`, `is_off_hours_ist`, `suspicion_score`, `path_len`).
   - Isolates statistical outliers (`is_outlier=True`) and normalizes decision scores to `0.0–100.0` without external cloud updates or labeled training data.
+- **Attack Path Reconstruction (`attack_graph.py`):**
+  - Uses `NetworkX` (`nx.DiGraph`) to build a directed multi-layer graph linking `User Account -> Parent Process -> Child Process -> Registry Key / File / Remote IP`.
