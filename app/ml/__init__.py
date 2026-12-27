@@ -1,5 +1,10 @@
 """AI/ML Anomaly Detection, Scoring & Recommendation Engine."""
 
+from .anomaly_detector import (
+    AnomalyResult,
+    CaseAnomalyDetector,
+    event_to_feature_row,
+)
 from .feature_engineering import (
     EntropyAssessment,
     ForensicFeatureExtractor,
@@ -36,4 +41,7 @@ __all__ = [
     "ProcessAncestryScorer",
     "AncestryAlert",
     "ABNORMAL_PARENT_CHILD_RULES",
+    "CaseAnomalyDetector",
+    "AnomalyResult",
+    "event_to_feature_row",
 ]
