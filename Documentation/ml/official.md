@@ -29,3 +29,4 @@ To eliminate investigator alert fatigue across hundreds of thousands of system e
 ## 6. Hybrid Machine Learning: Unsupervised Outlier Detection (`anomaly_detector.py`)
 - **`CaseAnomalyDetector` (`IsolationForest`):**
   - Dynamically trains an unsupervised `scikit-learn` `IsolationForest` per case on normalized event features (`cmdline_entropy`, `desc_len`, `is_off_hours_ist`, `suspicion_score`, `path_len`).
+  - Isolates statistical outliers (`is_outlier=True`) and normalizes decision scores to `0.0–100.0` without external cloud updates or labeled training data.
