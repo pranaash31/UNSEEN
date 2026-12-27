@@ -25,3 +25,7 @@ To eliminate investigator alert fatigue across hundreds of thousands of system e
 - **`ProcessAncestryScorer`:**
   - Scores abnormal parent-child execution pairs such as `winword.exe -> cmd.exe` or `explorer.exe -> rundll32.exe`.
   - Evaluates multi-hop execution chains (`winword.exe -> cmd.exe -> powershell.exe`) with an escalation bonus.
+
+## 6. Hybrid Machine Learning: Unsupervised Outlier Detection (`anomaly_detector.py`)
+- **`CaseAnomalyDetector` (`IsolationForest`):**
+  - Dynamically trains an unsupervised `scikit-learn` `IsolationForest` per case on normalized event features (`cmdline_entropy`, `desc_len`, `is_off_hours_ist`, `suspicion_score`, `path_len`).
