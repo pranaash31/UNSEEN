@@ -32,3 +32,4 @@ To eliminate investigator alert fatigue across hundreds of thousands of system e
   - Isolates statistical outliers (`is_outlier=True`) and normalizes decision scores to `0.0–100.0` without external cloud updates or labeled training data.
 - **Attack Path Reconstruction (`attack_graph.py`):**
   - Uses `NetworkX` (`nx.DiGraph`) to build a directed multi-layer graph linking `User Account -> Parent Process -> Child Process -> Registry Key / File / Remote IP`.
+  - Computes node betweenness centrality (`isolate_patient_zero()`) to pinpoint the root-cause patient-zero execution chain.
