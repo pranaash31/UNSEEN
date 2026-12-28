@@ -31,6 +31,11 @@ from .temporal_scoring import (
     TemporalBurstScorer,
     is_off_hours_ist,
 )
+from .tps_scorer import (
+    TPSResult,
+    TPSWeights,
+    TriagePriorityScorer,
+)
 
 __all__ = [
     "ForensicFeatureExtractor",
@@ -52,4 +57,7 @@ __all__ = [
     "AttackGraphBuilder",
     "AttackChainSummary",
     "GraphNode",
+    "TriagePriorityScorer",
+    "TPSResult",
+    "TPSWeights",
 ]
