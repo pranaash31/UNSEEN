@@ -37,3 +37,4 @@ To eliminate investigator alert fatigue across hundreds of thousands of system e
 ## 7. Composite Triage Priority Score (`tps_scorer.py`)
 - **TPS Formula (`TriagePriorityScorer`):**
   - `TPS = min(100, 0.35 * S_rule + 0.30 * S_ioc + 0.20 * S_ml_anomaly + 0.15 * S_context)`
+  - Outputs an explainable breakdown, severity tier (`CRITICAL`, `HIGH`, `MEDIUM`, `LOW`), and ranks findings by priority (`rank_findings()`).
