@@ -33,3 +33,7 @@ To eliminate investigator alert fatigue across hundreds of thousands of system e
 - **Attack Path Reconstruction (`attack_graph.py`):**
   - Uses `NetworkX` (`nx.DiGraph`) to build a directed multi-layer graph linking `User Account -> Parent Process -> Child Process -> Registry Key / File / Remote IP`.
   - Computes node betweenness centrality (`isolate_patient_zero()`) to pinpoint the root-cause patient-zero execution chain.
+
+## 7. Composite Triage Priority Score (`tps_scorer.py`)
+- **TPS Formula (`TriagePriorityScorer`):**
+  - `TPS = min(100, 0.35 * S_rule + 0.30 * S_ioc + 0.20 * S_ml_anomaly + 0.15 * S_context)`
