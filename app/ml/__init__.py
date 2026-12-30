@@ -10,6 +10,10 @@ from .attack_graph import (
     AttackGraphBuilder,
     GraphNode,
 )
+from .explainable_ai import (
+    ExplainableAIGenerator,
+    ExplainableFinding,
+)
 from .feature_engineering import (
     EntropyAssessment,
     ForensicFeatureExtractor,
@@ -60,4 +64,6 @@ __all__ = [
     "TriagePriorityScorer",
     "TPSResult",
     "TPSWeights",
+    "ExplainableAIGenerator",
+    "ExplainableFinding",
 ]
