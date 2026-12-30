@@ -38,3 +38,7 @@ To eliminate investigator alert fatigue across hundreds of thousands of system e
 - **TPS Formula (`TriagePriorityScorer`):**
   - `TPS = min(100, 0.35 * S_rule + 0.30 * S_ioc + 0.20 * S_ml_anomaly + 0.15 * S_context)`
   - Outputs an explainable breakdown, severity tier (`CRITICAL`, `HIGH`, `MEDIUM`, `LOW`), and ranks findings by priority (`rank_findings()`).
+
+## 8. Explainable AI Rationale Generator (`explainable_ai.py`)
+- **`ExplainableAIGenerator`:**
+  - Produces explicit human-readable reason tags (e.g., `[TPS 94: Sigma Critical + Shannon Entropy 7.72 + Rare Chain winword.exe -> powershell.exe + USER_WRITABLE_PATH]`).
