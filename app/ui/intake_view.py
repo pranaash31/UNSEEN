@@ -11,7 +11,7 @@ Provides:
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Iterable
+from typing import Any, Iterable, Sequence
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QDragEnterEvent, QDropEvent
@@ -20,9 +20,13 @@ from PySide6.QtWidgets import (
     QFormLayout,
     QFrame,
     QHBoxLayout,
+    QHeaderView,
     QLabel,
     QLineEdit,
+    QProgressBar,
     QPushButton,
+    QTableWidget,
+    QTableWidgetItem,
     QVBoxLayout,
     QWidget,
 )
@@ -180,6 +184,69 @@ class CaseIntakeView(QWidget):
         action_row.addStretch(1)
         action_row.addWidget(self.genesis_status_label)
         self._root_layout.addLayout(action_row)
+
+        progress_row = QHBoxLayout()
+        self.hash_progress_bar = QProgressBar()
+        self.hash_progress_bar.setRange(0, 100)
+        self.hash_progress_bar.setValue(0)
+        self.throughput_label = QLabel("0.00 MB/s")
+        self.throughput_label.setMinimumWidth(110)
+        self.throughput_label.setAlignment(
+            Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
+        )
+        self.throughput_label.setStyleSheet("color: #8B949E; font-weight: 600;")
+
+        progress_row.addWidget(self.hash_progress_bar, stretch=1)
+        progress_row.addWidget(self.throughput_label)
+        self._root_layout.addLayout(progress_row)
+
+        self.partition_table = QTableWidget(0, 6)
+        self.partition_table.setHorizontalHeaderLabels(
+            ["Slot", "Description", "Filesystem", "Start Sector", "Size (Bytes)", "Allocated"]
+        )
+        self.partition_table.horizontalHeader().setSectionResizeMode(
+            QHeaderView.ResizeMode.Stretch
+        )
+        self.partition_table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
+        self._root_layout.addWidget(self.partition_table)
+
+    def update_progress(self, pct: float, throughput_mb_s: float) -> None:
+        """Update the hashing progress bar and live MB/s throughput label."""
+        clamped = max(0, min(100, int(round(pct))))
+        self.hash_progress_bar.setValue(clamped)
+        self.throughput_label.setText(f"{throughput_mb_s:.2f} MB/s")
+
+    def set_genesis_status(self, sealed: bool, block_hash: str = "") -> None:
+        """Update the Merkle Genesis Block status badge."""
+        if sealed:
+            short_hash = block_hash[:12] if block_hash else "SEALED"
+            self.genesis_status_label.setText(f"MERKLE GENESIS: SEALED ({short_hash})")
+            self.genesis_status_label.setStyleSheet(
+                "color: #059669; font-weight: 700; padding: 4px 8px;"
+                " border: 1px solid #059669; border-radius: 4px;"
+            )
+        else:
+            self.genesis_status_label.setText("MERKLE GENESIS: PENDING")
+            self.genesis_status_label.setStyleSheet(
+                "color: #D97706; font-weight: 700; padding: 4px 8px;"
+                " border: 1px solid #30363D; border-radius: 4px;"
+            )
+
+    def populate_partitions(self, partitions: Sequence[Any]) -> None:
+        """Populate the partition layout table from PartitionInfo objects or dicts."""
+        self.partition_table.setRowCount(len(partitions))
+        for row, part in enumerate(partitions):
+            getter = part.get if isinstance(part, dict) else lambda k: getattr(part, k)
+            values = [
+                str(getter("slot")),
+                str(getter("description")),
+                str(getter("filesystem_type")),
+                str(getter("start_sector")),
+                str(getter("size_bytes")),
+                "Yes" if getter("is_allocated") else "No",
+            ]
+            for col, val in enumerate(values):
+                self.partition_table.setItem(row, col, QTableWidgetItem(val))
 
     def registration_data(self) -> dict[str, str]:
         """Return the current case registration form values."""
