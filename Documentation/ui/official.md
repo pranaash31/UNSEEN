@@ -33,3 +33,7 @@
 ### KPI Strip & Top 15 AI-Ranked Leads Queue
 - **KPI Strip**: `set_kpis(total_artifacts, critical_anomalies, ioc_hits, timestomped_files)` updates four executive metric cards.
 - **Top 15 AI-Ranked Leads Queue**: `populate_leads(leads)` renders up to 15 prioritized leads (`TPS`, `Artifact / Process`, `MITRE Tactic`, `AI Rationale`).
+
+### MITRE ATT&CK Tactic Heatmap & Chronological Attack Narrative
+- **MITRE ATT&CK Tactic Heatmap**: `populate_mitre_heatmap(tactic_counts)` renders tactic cells color-coded by hit intensity (`0`, `1-4`, `5+`).
+- **Chronological Attack Narrative**: `set_attack_narrative(narrative)` displays the auto-generated incident summary in a read-only panel.
