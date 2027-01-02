@@ -24,3 +24,12 @@
 - **Live Hashing Throughput**: `update_progress(pct, throughput_mb_s)` updates `hash_progress_bar` (`0-100%`) and `throughput_label` (`MB/s`).
 - **Partition Layout Table**: `populate_partitions(partitions)` renders `PartitionInfo` rows across 6 columns (`Slot`, `Description`, `Filesystem`, `Start Sector`, `Size (Bytes)`, `Allocated`).
 - **Merkle Genesis Block Status**: `set_genesis_status(sealed, block_hash)` toggles `genesis_status_label` between `MERKLE GENESIS: PENDING` and `MERKLE GENESIS: SEALED (<short_hash>)`.
+
+
+---
+
+## 7.3 View 2 — Executive Triage Overview (`app/ui/triage_overview.py`)
+
+### KPI Strip & Top 15 AI-Ranked Leads Queue
+- **KPI Strip**: `set_kpis(total_artifacts, critical_anomalies, ioc_hits, timestomped_files)` updates four executive metric cards.
+- **Top 15 AI-Ranked Leads Queue**: `populate_leads(leads)` renders up to 15 prioritized leads (`TPS`, `Artifact / Process`, `MITRE Tactic`, `AI Rationale`).
